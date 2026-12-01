@@ -40,7 +40,7 @@ Every statement in a plan is a fact, a decision already made, a choice of yours 
 - **Small choices** you make yourself and state in the approach as the plan's choice, with the reason: a file's name or place, an internal name, a helper, which existing pattern to follow. The test: the owner would take either answer, and changing it later costs one edit.
 - **Open questions** are the choices left: the ones that change what the product does, the scope, the chunks or their order, a name or interface users see, or that are hard to reverse. Each has your recommended answer and what it changes in the plan; write the rest of the plan on that recommendation, and never present it as decided.
 
-Each open question costs the owner a round of `grill`, so ask what they would want to be asked. A small change seldom has more than two or three; with more, look for small choices and facts among them. When the feature changes what the product does and has no PRD, that is an open question; don't write the PRD here.
+Each open question costs the owner a round of `grill`, so ask what they would want to be asked. A small change seldom has more than two or three; with more, look for small choices and facts among them. When the feature changes what the product does and has no PRD, that is an open question; don't write the PRD here: `write-prd` does.
 
 Two sections are in every plan, a small one included, because the next skills work from them: `## Open questions` (`grill`; `None.` when nothing is open) and `## Execution` (`execute-plan`), which replaces the minimum plan's closing `Accept:` line.
 

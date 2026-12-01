@@ -48,7 +48,7 @@ The **frontier** is every decision whose prerequisites are already settled: the 
 
 Record each settled decision at its level (see "Which level a decision belongs to" in `docs/documentation/README.md`):
 
-- **Design** (what the feature does): edit the document under review in place, if it is not yet merged: in a plan, change the sections the decision touches and take the question it settles out of Open questions (`None.` once empty), with no amendment. A merged PRD or plan is immutable: add an amendment instead. A merged ADR is superseded by a new one, never edited.
+- **Design** (what the feature does): edit the document under review in place, if it is not yet merged: in a plan or PRD, change the sections the decision touches and take the question it settles out of Open questions (`None.` once empty), with no amendment. A merged PRD or plan is immutable: add an amendment instead. A merged ADR is superseded by a new one, never edited.
 - **Implementation** choice the docs don't cover: a row in `docs/decisions.md`, `Made By:` the owner's name, no ADR.
 - **Architecture**: only when all three hold: hard to reverse, surprising without context, a real trade-off between alternatives. Propose an ADR (`docs/adr/ADR-NNN_short-name.md`, next number, `docs/documentation/adr_template.md`) and add a decision log row linking to it. Otherwise it's a decision log row.
 
