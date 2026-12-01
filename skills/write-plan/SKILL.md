@@ -27,7 +27,7 @@ A plan is a committed file, and a foreign repo gets none the owner didn't ask fo
 
 - **Number:** `git fetch origin` when there is a remote. `NNN` is one more than the highest number among the `docs/plans/NNN_*.md` of every local and remote branch (`git for-each-ref refs/heads refs/remotes`, `git ls-tree --name-only <ref> docs/plans/`) and those branches' `docs/plan-NNN-*` names, so a plan on an open branch keeps its number; `001` when there is none.
 - **Slug:** two to four lowercase words, hyphenated; the file is `docs/plans/NNN_<slug>.md`.
-- **Branch:** `docs/plan-NNN-<slug>` from the fresh default branch of `origin`; without a remote, from the local default branch. In a clean checkout, switch to it: `grill` edits the plan there next. With uncommitted work, leave the checkout alone and use a worktree of its own.
+- **Branch:** `docs/plan-NNN-<slug>` from the fresh default branch of `origin`; without a remote, from the local default branch. In a clean checkout, switch to it: `grill` edits the plan there next. With uncommitted work, leave the checkout alone and use a worktree of its own. Except in a fresh worktree, made for this work: a linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`), clean, on a branch other than the default with no commits the default branch lacks. Write on its branch instead, fast-forwarded to the fresh default branch.
 
 ## Write
 
