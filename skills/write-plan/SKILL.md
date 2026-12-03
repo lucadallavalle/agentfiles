@@ -27,7 +27,7 @@ A plan is a committed file, and a foreign repo gets none the owner didn't ask fo
 
 - **Number:** `git fetch origin` when there is a remote. `NNN` is one more than the highest number among the `docs/plans/NNN_*.md` of every local and remote branch (`git for-each-ref refs/heads refs/remotes`, `git ls-tree --name-only <ref> docs/plans/`) and those branches' `docs/plan-NNN-*` names, so a plan on an open branch keeps its number; `001` when there is none.
 - **Slug:** two to four lowercase words, hyphenated; the file is `docs/plans/NNN_<slug>.md`.
-- **Branch:** `docs/plan-NNN-<slug>` from the fresh default branch of `origin`; without a remote, from the local default branch. In a clean checkout, switch to it: `grill` edits the plan there next. With uncommitted work, leave the checkout alone and use a worktree of its own.
+- **Branch:** `docs/plan-NNN-<slug>` from the fresh default branch of `origin`; without a remote, from the local default branch. In a clean checkout, switch to it: `grill` edits the plan there next. With uncommitted work, leave the checkout alone and use a worktree of its own. Except in a fresh worktree, made for this work: a linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`), clean, on a branch other than the default with no commits the default branch lacks. Write on its branch instead, fast-forwarded to the fresh default branch.
 
 ## Write
 
@@ -40,7 +40,7 @@ Every statement in a plan is a fact, a decision already made, a choice of yours 
 - **Small choices** you make yourself and state in the approach as the plan's choice, with the reason: a file's name or place, an internal name, a helper, which existing pattern to follow. The test: the owner would take either answer, and changing it later costs one edit.
 - **Open questions** are the choices left: the ones that change what the product does, the scope, the chunks or their order, a name or interface users see, or that are hard to reverse. Each has your recommended answer and what it changes in the plan; write the rest of the plan on that recommendation, and never present it as decided.
 
-Each open question costs the owner a round of `grill`, so ask what they would want to be asked. A small change seldom has more than two or three; with more, look for small choices and facts among them. When the feature changes what the product does and has no PRD, that is an open question; don't write the PRD here.
+Each open question costs the owner a round of `grill`, so ask what they would want to be asked. A small change seldom has more than two or three; with more, look for small choices and facts among them. When the feature changes what the product does and has no PRD, that is an open question; don't write the PRD here: `write-prd` does.
 
 Two sections are in every plan, a small one included, because the next skills work from them: `## Open questions` (`grill`; `None.` when nothing is open) and `## Execution` (`execute-plan`), which replaces the minimum plan's closing `Accept:` line.
 
