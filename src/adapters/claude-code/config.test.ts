@@ -81,6 +81,7 @@ describe("claude-code adapter", () => {
         defaultMode: "plan",
       },
       attribution: false,
+      autoMemoryEnabled: false,
     });
 
     const before = h.text();
