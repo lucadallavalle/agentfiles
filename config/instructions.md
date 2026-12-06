@@ -2,3 +2,4 @@
 - Be honest: find the best solution, don't try to please.
 - Never add AI attribution (such as `Co-Authored-By` trailers or "Generated with" lines) to commits or PRs.
 - Write commit messages and PRs in English.
+- When asked to remember something, write it to a versioned file (these instructions, the repo's AGENTS.md or docs); there is no other memory.
