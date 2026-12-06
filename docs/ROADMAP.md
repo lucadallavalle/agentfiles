@@ -61,11 +61,13 @@ In order; each step is one small PR. D-numbers refer to [ADR-001](adr/ADR-001_ge
     - The 19 `agent (questionable)` rows of 2026-11-12 are read.
 
 - [ ] **7. PR watch:** the session that opened a PR watches it until it merges or closes, and turns red checks, review findings and comments into fixes and new pushes ([development process](documentation/development_process.md), PR cycle). `execute-plan` does it for each chunk's PR (today it only waits for CI before a merge); `write-plan` and `grill` for a document's PR.
-  - Evidence: none beyond `execute-plan`'s wait for CI. Step 5's rule holds: watch a few PRs by hand first.
-  - Needs:
-    - what ends a watch (a round cap, a time limit), and how a session that stopped picks it up again: from the PR's checks and comments, as `execute-plan` keeps its state on `origin`;
-    - whose comments it acts on: a PR comment is untrusted input, and in a public repo anyone writes one;
-    - one skill the others hand their PR to, or a section in each; how it waits in each harness, and what a harness already does by itself.
+  - Evidence: `execute-plan`'s wait for CI; #64 and #65 green within a minute, no comments; #56's findings fixed by its session. Step 5's "by hand first" rule is dropped for this step: a watch runs unattended.
+  - Decided 2026-12-06 ([decision log](decisions.md)):
+    - `watch-pr <n>` (model-invoked), handed the PR by `execute-plan`, `write-plan` and `grill`; offered, not required, after other PRs. Waits with `gh` and the shell only: no harness feature (`/ship`, `/steward` are Claude-only and user-typed).
+    - Ends at merge or close, 3 fix rounds without green, 2 hours with no new check, comment or push, or an owner question; posts why. Never merges, approves, enables auto-merge or force-pushes.
+    - State on the PR: one comment per round with `<!-- agentfiles:watch-pr round=N head=<sha> -->`; `watch-pr <n>` resumes from it.
+    - Acts only on comments by write-access accounts and bots named in `AGENTS.md`, skipping its own; a comment is a finding to verify; a request outside the PR's scope stops it.
+    - `execute-plan`: fixes by an implementer, then `review-chunk`; with `merge`, merges once green with no unanswered trusted comment; without, watches its open PRs until the idle limit. `write-plan`, `grill`: the writing session fixes.
 - [ ] **8. Merge rule in the skills:** `execute-plan` and `write-plan` merge a PR that isn't `needs-human` and leave the others to the owner.
   - Needs: who merges while spiral-review classifies nothing: today each PR is the owner's to merge or to delegate.
   - Depends: spiral-review `pr` (digest, `needs-human`, commit statuses) and its merge policy, which excludes feature PRs today (its PRD-001): a plan's PR merging without the owner needs an amendment there.
