@@ -1,23 +1,23 @@
 # Handover
 
-Updated: 2026-11-27, the development process has one PR cycle, a fast path and a diagram
+Updated: 2026-12-07, plan 004 C01 (#71)
 
 ## Where we are
 
-ROADMAP step 4 is done: [plan 002](plans/002_cli.md) C01–C08 are merged (#29–#36), and `agentfiles bootstrap` / `doctor --fix` set up a machine (plugins at the CLI's commit, user-level config, the documentation copy) and owned repos' copies. `attach`, `scaffold` and the spiral-review slot wait on spiral-review. The owner's machine is bootstrapped (Claude Code 2.1.319, Codex 0.167.0, OpenCode 2.2.6): `agentfiles doctor` reports 31 entries in sync. Claude Code `attribution` ships as `false` since #38. Step 5's skills, order and done criterion are decided (#40); [plan 003](plans/003_skills.md) is merged (#41). Its C01 is merged (#42): the common documentation has an Open questions section for plans, disjoint files that include shared config, schema and setup, a handover written as of after its PR merges and the `agent (questionable)` marker; `AGENTS.md` has the fake-home setup that loads a worktree's skills. The machine's and owned repos' copies report `outdated` until `doctor --fix`. C02 is merged (#43): `review-chunk`, model-invoked, reviews one chunk's PR or branch against its plan and its code; in its trial runs it flagged both defects seeded into a replay of #36 and found two real bugs in #36 (Open questions). C03 is merged (#44): `execute-plan`, manual-only, orchestrates a merged plan's chunks (implementers, `review-chunk` loop, PRs, handover, merges with `merge`); C04 was its first run. C04 is merged (#45): `write-plan`, model-invoked, writes a plan from the common template (repo copy, else the machine's) on a docs PR, always with Open questions and Execution; without a remote it stops at the commit. C05 is merged (#46): `grill` edits an unmerged plan in place, pushes its outcomes to the open PR's branch after the gate and names the next skill. ROADMAP step 5 is done: plan 003's five chunks are merged, C04 and C05 through `/agentfiles:execute-plan docs/plans/003_skills.md merge`, its final report a comment on #46. `write-plan`'s second pass is merged (#47): it asks before writing a plan in a repo that isn't owned and keeps small choices out of Open questions. ROADMAP step 6 is added (#48) and its Needs are settled ([decision log](decisions.md), 2026-11-21). The plan template's Execution Chunks say that an `Accept:` fails before its chunk and passes after it, and define the `Owner check:` line; `write-plan` runs each `Accept:` before it commits (#51). The machine's and owned repos' copies of the template report `outdated` until `doctor --fix`. `execute-plan`'s second pass is done: a PR with an amendment or an `Owner check:` is left to the owner and stops the run, a branch contains `origin/main` before it merges, worktrees live outside the checkout. The `grill` patch is done: without an open PR it commits, without a push, on the document's own branch (`write-plan`'s closing line follows); it writes on the open PR's branch, found with `gh`, commits without a push when the gate fails on something it didn't write, and goes on without the common documentation (#54). `review-chunk`'s second pass is done (#55), and with it ROADMAP step 6: it reviews the pushed head whatever the checkout's `HEAD`, runs each `Accept:` at the base and the head, leaves what it can't run to the caller and an `Owner check:` to the owner, reads its earlier report from the PR, and takes an amendment for what the plan only leaves out as a fix. The [development process](documentation/development_process.md) has a PR cycle every PR of every loop runs (write, local review, CI, watch by the same session, merge) and a new merge rule: the owner approves every strategy PR and every PRD, a plan or execution PR only when `needs-human`. A small change takes the fast path: one execution PR without a PRD or a plan, when it touches only execution paths, changes no behaviour beyond a fix, takes no architecture-level decision and fits one PR and one session. Its diagram is in `docs/documentation/assets/` (mermaid source and render), dashed where a part isn't built, and owned repos get it: the CLI copies the common documentation byte for byte, and the machine copy holds only the text files. `write-plan`'s closing line and the templates' "immutable after merge" follow. The machine's and owned repos' copies of the changed documents report `outdated` until `doctor --fix`.
+ROADMAP steps 4 to 6 are done. Step 7, PR watch, is in progress with [plan 004](plans/004_pr-watch.md): C01 is merged (#71), the model-invoked skill `watch-pr`, which no other skill calls yet. Merged since step 6: one PR cycle and the fast path in the [development process](documentation/development_process.md), spiral-review opening `execute-plan`'s PRs where a repo has it (#59, #60), `pick-model` (#61, #62), `write-prd` (#63).
 
 ## Prove it
 
 Run: `pnpm install && pnpm check && pnpm compile`
-Expect: `All matched files use Prettier code style!`, `Tests  212 passed (212)`, `✔ Validation passed`, `compile` without errors.
+Expect: `All matched files use Prettier code style!`, `Tests  218 passed (218)`, `✔ Validation passed`, `compile` without errors.
 
 ## Active chunk
 
-None.
+[Plan 004](plans/004_pr-watch.md) C02.
 
 ## Next action
 
-ROADMAP step 7, PR watch: watch a few PRs by hand, settle its Needs (e.g. in a `grill` session), then `write-plan`. Steps 8 (merge rule in the skills) and 9 (fast path) follow. `node bin/agentfiles.js doctor --fix` and a new session load the merged skills. The Claude Code web check is still owed (Open questions).
+`execute-plan docs/plans/004_pr-watch.md`
 
 ## Decisions not to reopen
 
@@ -40,10 +40,14 @@ ROADMAP step 7, PR watch: watch a few PRs by hand, settle its Needs (e.g. in a `
 - The CLI runs from a clone at `~/.local/share/agentfiles` kept on `main`; its commit is the plugins' reference; `AGENTFILES_COMMIT` must be on `origin/main`: [plan 002](plans/002_cli.md), [decision log](decisions.md).
 - Claude Code's marketplace follows `main` by HTTPS; Codex and OpenCode are pinned to the commit: [plan 002](plans/002_cli.md), [decision log](decisions.md).
 - Owned means a remote exists and every remote's owner is in `owners`; a copy is unedited when its hash is in the append-only list: [decision log](decisions.md).
+- Step 7: one skill `watch-pr`, `gh` and the shell only, state on the PR, its ends, whose comments it acts on and who fixes: [ROADMAP](ROADMAP.md) step 7, [decision log](decisions.md), 2026-12-06.
 
 ## Open questions
 
-- The PR cycle is ahead of the skills: no skill watches a PR after opening it or merges a plan's PR without the owner, local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
+- C02: `review-chunk`'s reports are posted from the owner's account, so `execute-plan` must tell `watch-pr` that it handled them, or each starts a round.
+- `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
+- C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
+- The PR cycle is ahead of the skills: no skill hands its PR to `watch-pr` yet (plan 004 C02, C03) or merges a plan's PR without the owner, local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
 - `execute-plan`: an `Accept:` that passes before the work is a wrong plan (2026-11-22 and 2026-11-24 rows), but the skill names an amendment only for a chunk that can't be done as the plan says; whether it gets one, and stops the run, is unsaid.
 - `execute-plan`: a run that starts again on a pushed branch without a PR has no earlier report, so its 3 review rounds count from one.
 - `execute-plan`, untested paths: parallel chunks, a red gate on `main` after a merge, three review rounds without a `pass`, a harness without subagents. Its trial ran against a local stand-in for GitHub, not the real one.
