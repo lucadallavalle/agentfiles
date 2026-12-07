@@ -46,6 +46,7 @@ Expect: `All matched files use Prettier code style!`, `Tests  218 passed (218)`,
 
 - C02: `review-chunk`'s reports are posted from the owner's account, so `execute-plan` must tell `watch-pr` that it handled them, or each starts a round.
 - `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
+- `watch-pr`, not tested on a real PR: the idle limit in OpenCode, and a comment from an account without write access (C01's Owner check); skipped at the owner's request.
 - C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
 - The PR cycle is ahead of the skills: no skill hands its PR to `watch-pr` yet (plan 004 C02, C03) or merges a plan's PR without the owner, local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
 - `execute-plan`: an `Accept:` that passes before the work is a wrong plan (2026-11-22 and 2026-11-24 rows), but the skill names an amendment only for a chunk that can't be done as the plan says; whether it gets one, and stops the run, is unsaid.
