@@ -68,4 +68,6 @@ If the gate fails on something you didn't write, commit but don't push, and say 
 
 Summarize the settled decisions and where each was written, list anything still open, and wait for the owner to confirm shared understanding before the document merges. Do not plan or write code in this skill.
 
+Once the owner confirms, if you pushed to a PR, follow the `watch-pr` skill on it, as its caller, fixing its red checks and comments yourself; you don't merge it. Report how the watch ended: the reason, the end comment's link and, for `owner` and `scope`, the question or request.
+
 Next, once the owner has merged the document: `execute-plan <plan path>` for a plan; `write-plan` for a PRD or a roadmap step.

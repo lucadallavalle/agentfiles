@@ -107,6 +107,6 @@ Gate: `pnpm check && pnpm compile`
 - [x] C02 — `execute-plan` hands each chunk's PR to `watch-pr`: fixes go to an implementer, then `review-chunk`; with `merge` a chunk merges once green with no unanswered trusted comment; without, the run watches its open PRs together until the idle limit
       Accept: gate; `grep -q watch-pr skills/execute-plan/SKILL.md`; `review-chunk` commented on the PR
       Depends: C01
-- [ ] C03 — `write-plan` and `grill` hand their PRs to `watch-pr`, the writing session fixing; step 7's box is checked
+- [x] C03 — `write-plan` and `grill` hand their PRs to `watch-pr`, the writing session fixing; step 7's box is checked
       Accept: gate; `grep -q watch-pr skills/write-plan/SKILL.md && grep -q watch-pr skills/grill/SKILL.md`; `review-chunk` commented on the PR
       Depends: C01
