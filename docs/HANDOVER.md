@@ -1,10 +1,10 @@
 # Handover
 
-Updated: 2026-12-11, ROADMAP steps 10 and 11
+Updated: 2026-12-12, plan 005 C01 (#76)
 
 ## Where we are
 
-ROADMAP steps 4 to 7 are done. Step 7, PR watch, is [plan 004](plans/004_pr-watch.md), all merged: the model-invoked skill `watch-pr` (#71); `execute-plan` (#72), `write-plan` and `grill` (#73) hand their PRs to it. Merged since step 6: one PR cycle and the fast path in the [development process](documentation/development_process.md), spiral-review opening `execute-plan`'s PRs where a repo has it (#59, #60), `pick-model` (#61, #62), `write-prd` (#63).
+ROADMAP steps 4 to 7 are done; step 7, PR watch, is [plan 004](plans/004_pr-watch.md): `watch-pr` (#71), hand-offs from `execute-plan`, `write-plan` and `grill` (#72, #73). Step 10, owner-attention traces, is [plan 005](plans/005_owner-attention.md) (#75): C01 merged (#76), the rule in the [development process](documentation/development_process.md) and `## Known issues` in the handover; C02 to C04 change the skills.
 
 ## Prove it
 
@@ -13,11 +13,11 @@ Expect: `All matched files use Prettier code style!`, `Tests  218 passed (218)`,
 
 ## Active chunk
 
-None.
+Plan 005 C02: `watch-pr` labels its `owner`, `scope` and `red` ends.
 
 ## Next action
 
-`write-plan` for ROADMAP step 10, owner-attention traces, then `grill` on its PR.
+`execute-plan docs/plans/005_owner-attention.md`
 
 ## Decisions not to reopen
 
@@ -40,16 +40,22 @@ None.
 - The CLI runs from a clone at `~/.local/share/agentfiles` kept on `main`; its commit is the plugins' reference; `AGENTFILES_COMMIT` must be on `origin/main`: [plan 002](plans/002_cli.md), [decision log](decisions.md).
 - Claude Code's marketplace follows `main` by HTTPS; Codex and OpenCode are pinned to the commit: [plan 002](plans/002_cli.md), [decision log](decisions.md).
 - Owned means a remote exists and every remote's owner is in `owners`; a copy is unedited when its hash is in the append-only list: [decision log](decisions.md).
+- Step 10: who gets `needs-human` and its comment, only the owner removes it, a handover-only PR at a stop without one, `## Known issues`: [plan 005](plans/005_owner-attention.md), [development process](documentation/development_process.md#owner-attention), [decision log](decisions.md), 2026-12-11.
 - Step 7: one skill `watch-pr`, `gh` and the shell only, state on the PR, its ends, whose comments it acts on and who fixes: [ROADMAP](ROADMAP.md) step 7, [decision log](decisions.md), 2026-12-06.
 
 ## Open questions
 
+- Plan 005 C01's `agent (questionable)` row of 2026-12-12 is for the owner to read: only the "read these rows" items stay in Open questions (#76).
 - C03's `agent (questionable)` rows of 2026-12-11 are for the owner to read: `write-plan`'s and `grill`'s watches can run on one PR at once (duplicate round comments, no overwritten push), a fix to choose; `write-plan` reports only after its watch ends (#73, F1 and F2).
 - C02's `agent (questionable)` rows of 2026-12-11 are for the owner to read, first the one that lets `execute-plan`'s joint watch without `merge` give a PR with an old red check or comment a round where `watch-pr` would end it `idle` (#72, F2).
+- C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
+
+## Known issues
+
+- `docs/documentation/assets/development_process.mmd` (node K5) and its PNG still name only spiral-review as adding `needs-human` (#76, review F1); no chunk of plan 005 owns the diagram.
 - The watch hand-offs (#72, #73) are first run end to end by the next plan, `write-plan` and `grill`; `execute-plan`'s joint watch without `merge` has no trial.
 - `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
 - `watch-pr`, not tested on a real PR: the idle limit in OpenCode, and a comment from an account without write access (C01's Owner check); skipped at the owner's request.
-- C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
 - The PR cycle is ahead of the skills: no skill merges a plan's PR without the owner yet (step 8, after steps 10 and 11), local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
 - `execute-plan`: an `Accept:` that passes before the work is a wrong plan (2026-11-22 and 2026-11-24 rows), but the skill names an amendment only for a chunk that can't be done as the plan says; whether it gets one, and stops the run, is unsaid.
 - `execute-plan`: a run that starts again on a pushed branch without a PR has no earlier report, so its 3 review rounds count from one.
