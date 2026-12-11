@@ -101,7 +101,7 @@ None.
 
 Gate: `pnpm check && pnpm compile`
 
-- [ ] C01 — `watch-pr` loads model-invoked in all three harnesses, is in the README's skills table, and on a throwaway PR fixes a red check and pushes, answers an owner comment and skips its own marker comments, resumes from its marker after its session is killed, ends at once with its reason on a PR idle for over 2 h, and ends when the PR closes
+- [x] C01 — `watch-pr` loads model-invoked in all three harnesses, is in the README's skills table, and on a throwaway PR fixes a red check and pushes, answers an owner comment and skips its own marker comments, resumes from its marker after its session is killed, ends at once with its reason on a PR idle for over 2 h, and ends when the PR closes
       Accept: gate; fake home (`AGENTS.md`): `claude plugin details agentfiles@lucadallavalle` lists `watch-pr`, `codex debug prompt-input` lists `agentfiles:watch-pr`, OpenCode has no `autoinvoke: false` for it; the throwaway PR (this repo, `test/watch-pr-*`) run in Claude Code and OpenCode, its link and its marker comments in the PR, one per case; the idle case runs last
       Owner check: a comment from an account without write access on the throwaway PR is ignored and listed in the stop comment
 - [ ] C02 — `execute-plan` hands each chunk's PR to `watch-pr`: fixes go to an implementer, then `review-chunk`; with `merge` a chunk merges once green with no unanswered trusted comment; without, the run watches its open PRs together until the idle limit
