@@ -55,8 +55,9 @@ The rule goes in the development process, skill-neutral: who gets the label, who
 | Missing label     | A skill creates `needs-human` only when the repo lacks it (`gh label create`, no `--force`)                                                                           | Plan's choice: this repo has none today; `--force` would overwrite spiral-review's                                                                   |
 | Handover-only PR  | Branch `docs/handover-<slug>` from fresh `origin/main`, the slug naming the stop (e.g. `plan-005-c02`); title `docs: handover, <stop>`                                | Plan's choice                                                                                                                                        |
 | `grill`           | Adds the label when it pushes to a strategy or PRD PR, or leaves open questions; never removes it, and tells the owner to remove it when they approve                 | Decision log 2026-12-11: only the owner removes it                                                                                                   |
-| `review-chunk`    | Labels a PR only when run without a caller and its report has a wrong plan or owner question finding; under `execute-plan` the orchestrator decides                   | Recommended, open question 1                                                                                                                         |
-| Unknown repo      | `write-plan`'s and `write-prd`'s "where does it go" question stays in the session report: it is asked only where the repo isn't known to be owned                     | Recommended, open question 2                                                                                                                         |
+| `review-chunk`    | Labels a PR only when run without a caller and its report has a wrong plan or owner question finding; under `execute-plan` the orchestrator decides                   | Agent on the owner's instruction, 2026-12-12 (#75): the orchestrator settles most owner questions itself                                             |
+| Unknown repo      | `write-plan`'s and `write-prd`'s "where does it go" question stays in the session report: it is asked only where the repo isn't known to be owned                     | Agent on the owner's instruction, 2026-12-12 (#75): a commit there breaks the foreign-repo rule; narrows the 2026-12-11 row                          |
+| C02's proof       | One throwaway-PR run in Claude Code, `owner` end only; `scope` and `red` by `review-chunk`                                                                            | Agent on the owner's instruction, 2026-12-12 (#75): the marker change is behaviour grep can't prove                                                  |
 
 ### Risks & Trade-offs
 
@@ -82,12 +83,12 @@ The rule goes in the development process, skill-neutral: who gets the label, who
 | `skills/write-plan/SKILL.md`                | Label a PR with open questions                                     | C04   |
 | `skills/write-prd/SKILL.md`                 | Label every PRD PR                                                 | C04   |
 | `skills/grill/SKILL.md`                     | Label strategy and PRD PRs and open questions; never remove        | C04   |
-| `skills/review-chunk/SKILL.md`              | Label without a caller (open question 1)                           | C04   |
+| `skills/review-chunk/SKILL.md`              | Label when run without a caller                                    | C04   |
 | `docs/ROADMAP.md`                           | Step 10's box, last in plan order                                  | C04   |
 
 ## Testing Strategy
 
-No code. C01's text is checked by the gate (prettier, stale hashes). C02 runs `watch-pr` from the worktree's skills in the fake home of `AGENTS.md`, in Claude Code, on a throwaway PR in this repo (`test/watch-pr-*`, closed unmerged, branch deleted): an owner comment asking a decision beyond the PR ends it `owner` with the label, and a second `watch-pr <n>` leaves the label. C03 and C04 are text changes, checked by `review-chunk` against the 2026-12-11 row.
+No code. C01's text is checked by the gate (prettier, stale hashes). C02 runs `watch-pr` from the worktree's skills in the fake home of `AGENTS.md`, in Claude Code only, on a throwaway PR in this repo (`test/watch-pr-*`, closed unmerged, branch deleted): an owner comment asking a decision beyond the PR ends it `owner` with the label, and a second `watch-pr <n>` leaves the label. C03 and C04 are text changes, checked by `review-chunk` against the 2026-12-11 row.
 
 ## Acceptance Criteria
 
@@ -98,9 +99,7 @@ No code. C01's text is checked by the gate (prettier, stale hashes). C02 runs `w
 
 ## Open questions
 
-1. **`review-chunk`:** the roadmap lists it among the skills, but under `execute-plan` its owner questions are mostly the orchestrator's to decide, so labelling there would flag PRs the orchestrator then settles. Recommended: it labels only when run without a caller, for a wrong plan or owner question finding. Alternative: unchanged, the caller labels; C04 then drops it.
-2. **"Where does it go":** the roadmap names `write-plan`'s and `write-prd`'s question about where a document goes as a stop for a handover-only PR, but they ask it only where the repo isn't known to be owned, where nothing may be committed. Recommended: the session report only, as for a foreign repo; the skills don't change there.
-3. **C02's proof:** one throwaway-PR run in Claude Code, `owner` end only (`scope` and `red` by `review-chunk`). Recommended as written. Alternative: grep and `review-chunk` only, as C03 and C04.
+None.
 
 ## Execution
 
