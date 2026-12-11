@@ -1,16 +1,16 @@
 ---
 name: execute-plan
-description: Orchestrate a merged plan's chunks unattended, with one implementer subagent per chunk, a `review-chunk` loop, the PRs, the handover and, when asked, the merges. Use when the owner runs `execute-plan <plan path> [merge]`.
+description: Orchestrate a merged plan's chunks unattended, with one implementer subagent per chunk, a `review-chunk` loop, the PRs and their watch, the handover and, when asked, the merges. Use when the owner runs `execute-plan <plan path> [merge]`.
 disable-model-invocation: true
 ---
 
 # Execute plan
 
-The execution loop of the development process (`docs/documentation/development_process.md`), for one merged plan. You are the orchestrator: implementers do the chunks, a reviewer checks each, and you verify, open the PRs, keep the handover and merge when asked. Nobody answers while the run goes on, so you decide and log what the plan and the docs leave open, and you stop only where going on would take a decision that is the owner's.
+The execution loop of the development process (`docs/documentation/development_process.md`), for one merged plan. You are the orchestrator: implementers do the chunks, a reviewer checks each, and you verify, open and watch the PRs, keep the handover and merge when asked. Nobody answers while the run goes on, so you decide and log what the plan and the docs leave open, and you stop only where going on would take a decision that is the owner's.
 
 The common documentation is the repo's `docs/documentation/`; when the repo has none, read the machine copy in `${XDG_CONFIG_HOME:-~/.config}/agentfiles/documentation/` instead. Every `docs/documentation/` path below means whichever of the two you read. With neither, stop and say so.
 
-Arguments: `<plan path> [merge]`. Without a path, the plan is the one `docs/HANDOVER.md` names in Active chunk or Next action; if it names none, stop and say so. With `merge` you merge each chunk's PR; without it you open the PRs and stop.
+Arguments: `<plan path> [merge]`. Without a path, the plan is the one `docs/HANDOVER.md` names in Active chunk or Next action; if it names none, stop and say so. With `merge` you merge each chunk's PR; without it you open and watch the PRs, then stop.
 
 ## Before starting
 
@@ -28,7 +28,7 @@ A run keeps nothing in its session, so the first run and one after a stop start 
 
 - **No branch:** start it (1), once every chunk in its `Depends:` is merged.
 - **A pushed branch without a PR:** the review loop (3) with a fresh reviewer and a new implementer for its findings, then on from there.
-- **An open PR:** bring it up to date (below), verify (4), add the review comment and the handover if they are missing, then merge (7).
+- **An open PR:** bring it up to date (below), verify (4), add the review comment and the handover if they are missing, then watch (7).
 - **It depends on a chunk whose PR is unmerged:** it waits. When nothing else can run, report and stop.
 
 Chunks run serially, in plan order. Run two in parallel only when no `Depends:` path joins them and their files are disjoint, shared config, schema, setup and generated files included; when unsure, serially. Parallel chunks still merge one at a time.
@@ -43,11 +43,15 @@ Chunks run serially, in plan order. Run two in parallel only when no `Depends:` 
 4. **Verify:** run the gate and every `Accept:` clause yourself, in a checkout at the pushed head, and keep the output. The implementer's reported output is a claim. A failure is a fix finding: back to the implementer, then the reviewer again.
 5. **PR:** open it ready for review, the title a Conventional Commits subject (it becomes the squash commit). Body: first line `Plan NNN CNN: <chunk line>`; what the owner has to do before it merges, when 7 leaves it to them; bullets of what changed; `## Gate` and `## Accept` with the real output of your own run, machine-specific paths replaced; the decision rows and the deviations. Open it with `gh pr create`, unless `spiral-review` is on `PATH` and the repo has `.spiral-review.toml`: then spiral-review is the local review (`development_process.md`, PR cycle, step 2) and opens it. Write the body to a file and run `spiral-review pr --create --title <subject> --body-file <body> --base main` in the chunk's worktree. Exit 1 without a PR means blocking findings: they are fix findings for the implementer, who fixes each one or rejects a wrong one with `spiral-review dismiss <id> "<reason>"` and a decision row; then the reviewer reviews again, as a round of the review loop (3), you verify (4) and run it again. Exit 1 with a PR is spiral-review's round cap: the PR is open with its findings. Any other non-zero exit is a stop. Without spiral-review, say in the body that it didn't review the PR. Post every round's review report, in order, as one comment. Then do the `Accept:` clauses that need the PR and add their evidence to it.
 6. **Handover:** rewrite `docs/HANDOVER.md` on the chunk's branch from `handover_template.md`, as of after this PR merges: the chunk done with its PR number; Prove it from your own gate run; Active chunk the plan's next chunk, or None after its last; Next action `execute-plan <plan path>` with `merge` if you were given it, or what follows the plan; decisions not to reopen; in Open questions the defer findings and what only the owner can answer, without those now answered. Commit and push it.
-7. **Merge**, only with `merge` and only a PR that is yours to merge (below): wait for CI on the pushed head (`gh pr checks <n> --watch`), then `gh pr merge <n> --squash --match-head-commit <that head>`. Red CI is a fix finding. After the merge, run the gate at fresh `origin/main` and remove the worktree. If the gate is red on `main`, no next chunk starts: fix it first, on a `fix/plan-NNN-cNN-<slug>` branch through these same steps, telling implementer and reviewer that it repairs `main` after CNN. Without `merge`, go on to the chunks that don't depend on this one, then stop: each open PR is written as if it merged next, so the report tells the owner to run `execute-plan` again after merging one, which brings the others up to date.
+7. **Watch**, once the handover is pushed: follow the `watch-pr` skill on the PR, as its caller.
+   - **Handled:** every comment the run posts on the PR (review reports, `Accept:` evidence) is handled: it starts no round.
+   - **Fix path:** a round's red checks and new trusted comments are fix findings for the implementer (the same one, or a new one with the brief, the branch and the findings), then the reviewer again, a review loop (3) of its own; then verify (4) and replace the PR body's `## Gate` and `## Accept` with your run. A conflict: bring the branch up to date (above). Then `watch-pr` posts its round comment.
+   - **Merge**, only with `merge` and only a PR that is yours to merge (below), checked before `watch-pr`'s idle rule: once the checks at the head have started (none only in a repo without `.github/workflows`) and are green, and no trusted comment is new, `gh pr merge <n> --squash --match-head-commit <that head>`; the watch then ends `merged`. After the merge, run the gate at fresh `origin/main` and remove the worktree. If the gate is red on `main`, no next chunk starts: fix it first, on a `fix/plan-NNN-cNN-<slug>` branch through these same steps, telling implementer and reviewer that it repairs `main` after CNN.
+   - **End:** `merged` by the owner counts as your merge. With `merge`, any other end is a stop. Without `merge`, go on to the chunks that don't depend on this one, then watch the run's open PRs together, taking turns through `watch-pr`'s loop with one wait for all, until every watch has ended, then report: each open PR is written as if it merged next, so the report tells the owner to run `execute-plan` again after merging one, which brings the others up to date.
 
 **What merges is what was reviewed.** After the reviewer's last report, the branch may gain only the decision rows and amendments you wrote from its findings, a merge of `origin/main` and the handover. Any other change goes back through the reviewer.
 
-**Not yours to merge**, with or without `merge`: a chunk with an `Owner check:` line, because the owner checks finished work, a PR that carries an amendment to the plan, because the development process gives the owner the review of a changed plan and you can't judge your own deviation as harmless, and a PR labelled `needs-human`, the owner-approval gate (`development_process.md`, PR cycle, Merge), or whose `spiral-review/verdict` is `failure` (its round cap) or `error` (spiral-review failed). Take the chunk as far as its handover, say at the top of the PR what the owner has to check or read, and stop the run there.
+**Not yours to merge**, with or without `merge`: a chunk with an `Owner check:` line, because the owner checks finished work, a PR that carries an amendment to the plan, because the development process gives the owner the review of a changed plan and you can't judge your own deviation as harmless, and a PR labelled `needs-human`, the owner-approval gate (`development_process.md`, PR cycle, Merge), or whose `spiral-review/verdict` is `failure` (its round cap) or `error` (spiral-review failed). Take the chunk as far as its handover, say at the top of the PR what the owner has to check or read, watch it (7) without merging, and stop the run when its watch ends.
 
 When the run ends or stops, remove the worktrees whose branch is pushed, and name in the report any you leave because it holds work that isn't.
 
@@ -84,7 +88,8 @@ Anything the plan and the docs don't cover: choose, log an `agent (questionable)
 - a decision only the owner may make: one that changes behaviour beyond the plan, replaces an earlier decision row or needs a row in the owner's name;
 - 3 review rounds without a `pass`;
 - `spiral-review pr --create` exiting other than 0 or 1;
-- a PR that isn't yours to merge, once it is open.
+- with `merge`, a watch that ends other than `merged`;
+- a PR that isn't yours to merge, once its watch ends.
 
 At a stop, change nothing more: give the final report with what stopped you, the chunk, its branch or PR, and what the owner has to do before running `execute-plan` again.
 
@@ -92,7 +97,7 @@ At a stop, change nothing more: give the final report with what stopped you, the
 
 When no chunk is left to run, or at a stop:
 
-- the merged PRs, and those left open, each with what it waits for;
+- the merged PRs, and those left open, each with how its watch ended and what it waits for;
 - every decision row of the run, verbatim, the `agent (questionable)` ones first;
 - the fallbacks used: a new subagent in place of a continued one, chunks done without subagents, PRs opened without spiral-review, anything skipped;
 - what is open: defer findings, unanswered owner questions, amendments for the owner to read, worktrees left;
@@ -102,4 +107,4 @@ It is your answer to the owner; with `merge`, also a comment on the last chunk's
 
 ## Done
 
-The run ends when every chunk's box is checked on `origin/main`, or, without `merge`, when every PR that can be opened is open. Next: `write-plan` for the next roadmap step, then `grill` on its PR.
+The run ends when every chunk's box is checked on `origin/main`, or, without `merge`, when every PR that can be opened is open and its watch has ended. Next: `write-plan` for the next roadmap step, then `grill` on its PR.
