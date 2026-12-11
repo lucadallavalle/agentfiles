@@ -69,18 +69,21 @@ In the order listed; a step's number is its ID and never changes. Each step is o
     - Acts only on comments by write-access accounts and bots named in `AGENTS.md`, skipping its own; a comment is a finding to verify; a request outside the PR's scope stops it.
     - `execute-plan`: fixes by an implementer, then `review-chunk`; with `merge`, merges once green with no unanswered trusted comment; without, watches its open PRs until the idle limit. `write-plan`, `grill`: the writing session fixes.
 - [ ] **10. Owner-attention traces:** every stop for the owner is findable without the session that made it, so the owner's attention goes only there. Step 8 relies on `needs-human`.
-  - On a PR: the `needs-human` label plus a comment saying what the owner has to do. `watch-pr`'s `end=owner` posts the comment today, without the label.
-  - Without a PR: the handover's Open questions, owner questions only; known issues move to a section of their own (`handover_template.md` and this repo's handover).
+  - Decided 2026-12-11 ([decision log](decisions.md)):
+    - On a PR: the `needs-human` label plus a comment saying what the owner has to do, on every PR whose next move is the owner's: `watch-pr`'s `owner`, `scope` and `red` ends (not `idle`), a plan or PRD PR with open questions, every strategy PR and PRD. `label:needs-human` is the owner's PR inbox. `watch-pr`'s `end=owner` posts the comment today, without the label.
+    - Only the owner removes the label, or the PR merges or closes; a resumed session leaves it. spiral-review's `pr` adds it too and never removes it.
+    - Without a PR (`execute-plan` stopping before one, `write-plan` or `write-prd` asking where a document goes): a handover-only PR labelled `needs-human`, its Open questions owner questions only; without a remote, a commit on its own branch; a foreign repo gets only the session report.
+    - `handover_template.md` gets `## Known issues` after Open questions; this repo's non-owner items move there.
   - Skills: `watch-pr`, `execute-plan`, `write-plan`, `write-prd`, `review-chunk`, `grill`; the rule goes in the [development process](documentation/development_process.md).
-  - Needs: which stops count (`watch-pr`'s `scope`, `red` and `idle` ends; a plan or PRD PR with open questions; a strategy PR or PRD, always the owner's); who removes the label, and when; where a stop without a PR writes the handover (the default branch or its own branch); that spiral-review never removes a `needs-human` it didn't add.
-- [ ] **11. Event-driven SDLC:** a merge or an owner answer starts the next stage's session; no session waits on the owner.
-  - A transitions table (event → next stage's session) in the [development process](documentation/development_process.md), and a dispatcher that applies it: local first, polling `gh`, launching through a configurable command (the owner's: an Emacs `my/agent-task-start`).
-  - First transitions: a plan merged → `execute-plan <plan path>`; an owner comment on a PR whose watch ended → `watch-pr <n>`.
-  - Needs: where the dispatcher lives (a CLI command, a hook, a separate service) and its domain word; how it records what it launched, so an event starts one session; which watch ends an owner comment resumes; whether a chunk PR merged by the owner starts `execute-plan` again.
+- [ ] **11. Event-driven SDLC:** a merge or an owner answer starts the next session; no session waits on the owner.
+  - Decided 2026-12-11 ([decision log](decisions.md)):
+    - A transitions table (event → next session) in the [development process](documentation/development_process.md), every transition: roadmap merged → `write-prd` or `write-plan`, PRD merged → `write-plan`, plan merged → `execute-plan <plan path>`, chunk PR merged → `execute-plan` again, an owner comment on a PR whose watch ended other than `merged` or `closed` → `watch-pr <n>`.
+    - The dispatcher, local first, does the last three: `agentfiles dispatch`, one polling pass with `gh`, scheduled by the owner (e.g. a systemd user timer); repo paths and a launch command template in `config.json` (the owner's wraps the Emacs `my/agent-task-start`); what it launched in agentfiles' state directory, so an event starts one session.
   - Depends: step 10 (the label and the handover say where a session stopped).
 - [ ] **8. Merge rule in the skills:** `execute-plan` and `write-plan` merge a PR that isn't `needs-human` and leave the others to the owner.
   - Needs: who merges while spiral-review classifies nothing: today each PR is the owner's to merge or to delegate.
-  - Depends, from spiral-review: `pr` on every PR, so each is classified (its loop by the paths convention, risk tier); the `needs-human` label and the `spiral-review/verdict` commit status as the signals a skill reads before merging; a merge policy that lets a plan's PR merge without the owner (its PRD-001 excludes feature PRs today: an amendment there); a `needs-human` added by a skill (step 10) kept until the owner clears it.
+  - Decided 2026-12-11: step 8 waits for spiral-review, which moves its merge policy from Later into its current roadmap.
+  - Depends, from spiral-review: built: `pr` (classification, `needs-human` label, `spiral-review/classification` and `spiral-review/verdict` statuses). Not built: its merge policy (post-MVP, own PRD, opt-in per repo, a `spiral-review/merge-policy` status for GitHub auto-merge), allowing a plan's PR without the owner, which PRD-001 excludes today; docs review (PRD-002), so a plan's PR is reviewed; the GitHub Action, so every PR is classified, not only those opened through `pr`.
 - [ ] **9. Fast path:** one session takes a small change through the PR cycle without a plan, by the development process's three conditions.
   - Needs: whether it gets a skill, or the document is enough.
 
