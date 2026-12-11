@@ -1,6 +1,6 @@
 # Handover
 
-Updated: 2026-12-11, plan 004 C03 (#73)
+Updated: 2026-12-11, ROADMAP steps 10 and 11
 
 ## Where we are
 
@@ -17,7 +17,7 @@ None.
 
 ## Next action
 
-`write-plan` for ROADMAP step 8, merge rule in the skills, then `grill` on its PR.
+`write-plan` for ROADMAP step 10, owner-attention traces, then `grill` on its PR.
 
 ## Decisions not to reopen
 
@@ -50,7 +50,7 @@ None.
 - `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
 - `watch-pr`, not tested on a real PR: the idle limit in OpenCode, and a comment from an account without write access (C01's Owner check); skipped at the owner's request.
 - C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
-- The PR cycle is ahead of the skills: no skill merges a plan's PR without the owner yet (step 8), local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
+- The PR cycle is ahead of the skills: no skill merges a plan's PR without the owner yet (step 8, after steps 10 and 11), local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
 - `execute-plan`: an `Accept:` that passes before the work is a wrong plan (2026-11-22 and 2026-11-24 rows), but the skill names an amendment only for a chunk that can't be done as the plan says; whether it gets one, and stops the run, is unsaid.
 - `execute-plan`: a run that starts again on a pushed branch without a PR has no earlier report, so its 3 review rounds count from one.
 - `execute-plan`, untested paths: parallel chunks, a red gate on `main` after a merge, three review rounds without a `pass`, a harness without subagents. Its trial ran against a local stand-in for GitHub, not the real one.

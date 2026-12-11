@@ -1,6 +1,6 @@
 # Roadmap
 
-In order; each step is one small PR. D-numbers refer to [ADR-001](adr/ADR-001_general-design.md). "Needs" are open questions to settle first; "Depends" are spiral-review features agentfiles waits for (D6), not works around.
+In the order listed; a step's number is its ID and never changes. Each step is one small PR. D-numbers refer to [ADR-001](adr/ADR-001_general-design.md). "Needs" are open questions to settle first; "Depends" are spiral-review features agentfiles waits for (D6), not works around.
 
 ## Planned work
 
@@ -68,11 +68,23 @@ In order; each step is one small PR. D-numbers refer to [ADR-001](adr/ADR-001_ge
     - State on the PR: one comment per round with `<!-- agentfiles:watch-pr round=N head=<sha> -->`; `watch-pr <n>` resumes from it.
     - Acts only on comments by write-access accounts and bots named in `AGENTS.md`, skipping its own; a comment is a finding to verify; a request outside the PR's scope stops it.
     - `execute-plan`: fixes by an implementer, then `review-chunk`; with `merge`, merges once green with no unanswered trusted comment; without, watches its open PRs until the idle limit. `write-plan`, `grill`: the writing session fixes.
+- [ ] **10. Owner-attention traces:** every stop for the owner is findable without the session that made it, so the owner's attention goes only there. Step 8 relies on `needs-human`.
+  - On a PR: the `needs-human` label plus a comment saying what the owner has to do. `watch-pr`'s `end=owner` posts the comment today, without the label.
+  - Without a PR: the handover's Open questions, owner questions only; known issues move to a section of their own (`handover_template.md` and this repo's handover).
+  - Skills: `watch-pr`, `execute-plan`, `write-plan`, `write-prd`, `review-chunk`, `grill`; the rule goes in the [development process](documentation/development_process.md).
+  - Needs: which stops count (`watch-pr`'s `scope`, `red` and `idle` ends; a plan or PRD PR with open questions; a strategy PR or PRD, always the owner's); who removes the label, and when; where a stop without a PR writes the handover (the default branch or its own branch); that spiral-review never removes a `needs-human` it didn't add.
+- [ ] **11. Event-driven SDLC:** a merge or an owner answer starts the next stage's session; no session waits on the owner.
+  - A transitions table (event → next stage's session) in the [development process](documentation/development_process.md), and a dispatcher that applies it: local first, polling `gh`, launching through a configurable command (the owner's: an Emacs `my/agent-task-start`).
+  - First transitions: a plan merged → `execute-plan <plan path>`; an owner comment on a PR whose watch ended → `watch-pr <n>`.
+  - Needs: where the dispatcher lives (a CLI command, a hook, a separate service) and its domain word; how it records what it launched, so an event starts one session; which watch ends an owner comment resumes; whether a chunk PR merged by the owner starts `execute-plan` again.
+  - Depends: step 10 (the label and the handover say where a session stopped).
 - [ ] **8. Merge rule in the skills:** `execute-plan` and `write-plan` merge a PR that isn't `needs-human` and leave the others to the owner.
   - Needs: who merges while spiral-review classifies nothing: today each PR is the owner's to merge or to delegate.
-  - Depends: spiral-review `pr` (digest, `needs-human`, commit statuses) and its merge policy, which excludes feature PRs today (its PRD-001): a plan's PR merging without the owner needs an amendment there.
+  - Depends, from spiral-review: `pr` on every PR, so each is classified (its loop by the paths convention, risk tier); the `needs-human` label and the `spiral-review/verdict` commit status as the signals a skill reads before merging; a merge policy that lets a plan's PR merge without the owner (its PRD-001 excludes feature PRs today: an amendment there); a `needs-human` added by a skill (step 10) kept until the owner clears it.
 - [ ] **9. Fast path:** one session takes a small change through the PR cycle without a plan, by the development process's three conditions.
   - Needs: whether it gets a skill, or the document is enough.
+
+**End of this roadmap:** after step 9 the owner's 2027 strategy stops work on the tools; Later is not scheduled.
 
 ## Later
 
