@@ -46,10 +46,13 @@ None.
 
 - C03's `agent (questionable)` rows of 2026-12-11 are for the owner to read: `write-plan`'s and `grill`'s watches can run on one PR at once (duplicate round comments, no overwritten push), a fix to choose; `write-plan` reports only after its watch ends (#73, F1 and F2).
 - C02's `agent (questionable)` rows of 2026-12-11 are for the owner to read, first the one that lets `execute-plan`'s joint watch without `merge` give a PR with an old red check or comment a round where `watch-pr` would end it `idle` (#72, F2).
+- C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
+
+## Known issues
+
 - The watch hand-offs (#72, #73) are first run end to end by the next plan, `write-plan` and `grill`; `execute-plan`'s joint watch without `merge` has no trial.
 - `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
 - `watch-pr`, not tested on a real PR: the idle limit in OpenCode, and a comment from an account without write access (C01's Owner check); skipped at the owner's request.
-- C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
 - The PR cycle is ahead of the skills: no skill merges a plan's PR without the owner yet (step 8, after steps 10 and 11), local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
 - `execute-plan`: an `Accept:` that passes before the work is a wrong plan (2026-11-22 and 2026-11-24 rows), but the skill names an amendment only for a chunk that can't be done as the plan says; whether it gets one, and stops the run, is unsaid.
 - `execute-plan`: a run that starts again on a pushed branch without a PR has no earlier report, so its 3 review rounds count from one.
