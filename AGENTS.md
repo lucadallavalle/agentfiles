@@ -50,3 +50,4 @@ kill $!
 - watch: a session's wait on its open PR until it merges or closes, fixing red checks and comments. Avoid: babysit, steward, monitor.
 - orchestrator: the session that runs `execute-plan` for one plan. Avoid: coordinator, lead.
 - implementer: the subagent that does one chunk for the orchestrator. Avoid: worker, dev agent.
+- dispatcher: the CLI command that starts the next session when an event in the development process's transitions table happens. Avoid: scheduler, orchestrator, daemon.
