@@ -60,7 +60,7 @@ In order; each step is one small PR. D-numbers refer to [ADR-001](adr/ADR-001_ge
     - `execute-plan` and `review-chunk` read the `Owner check:` line and the `Accept:` rule the plan template has since #51: an `Accept:` fails before its chunk and passes after it; what only the owner can check is an `Owner check:` line.
     - The 19 `agent (questionable)` rows of 2026-11-12 are read.
 
-- [ ] **7. PR watch:** the session that opened a PR watches it until it merges or closes, and turns red checks, review findings and comments into fixes and new pushes ([development process](documentation/development_process.md), PR cycle). `execute-plan` does it for each chunk's PR (today it only waits for CI before a merge); `write-plan` and `grill` for a document's PR.
+- [x] **7. PR watch:** the session that opened a PR watches it until it merges or closes, and turns red checks, review findings and comments into fixes and new pushes ([development process](documentation/development_process.md), PR cycle). `execute-plan` does it for each chunk's PR (today it only waits for CI before a merge); `write-plan` and `grill` for a document's PR.
   - Evidence: `execute-plan`'s wait for CI; #64 and #65 green within a minute, no comments; #56's findings fixed by its session. Step 5's "by hand first" rule is dropped for this step: a watch runs unattended.
   - Decided 2026-12-06 ([decision log](decisions.md)):
     - `watch-pr <n>` (model-invoked), handed the PR by `execute-plan`, `write-plan` and `grill`; offered, not required, after other PRs. Waits with `gh` and the shell only: no harness feature (`/ship`, `/steward` are Claude-only and user-typed).

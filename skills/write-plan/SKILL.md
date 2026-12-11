@@ -52,11 +52,11 @@ Two sections are in every plan, a small one included, because the next skills wo
 
 1. Run the gate of `AGENTS.md`, when there is one: it also checks docs.
 2. Commit the plan alone, `docs: plan NNN, <title>`, shortened to the subject limit of `source_control.md`.
-3. With a remote: push the branch and open a PR ready for review, the title the commit subject, the body the plan's Overview in a line or two and its open questions.
+3. With a remote: push the branch and open a PR ready for review, the title the commit subject, the body the plan's Overview in a line or two and its open questions. Then follow the `watch-pr` skill on it, as its caller: you fix its red checks and comments yourself, and any comment you posted on it is handled. You don't merge it.
 4. Without a remote: stop at the commit.
 
 ## Done
 
-Report the plan's path, its branch and where that is checked out (the checkout, now off the branch it was on, or the worktree's path), the PR, or that there is none, and the open questions.
+Report the plan's path, its branch and where that is checked out (the checkout, now off the branch it was on, or the worktree's path), the PR, or that there is none, how its watch ended (the reason and the end comment's link; for `owner` and `scope`, the question or request), and the open questions.
 
 Next: `grill` on the PR, which settles the open questions and empties the section; the PR merges, with the owner's approval when it is `needs-human` or spiral-review hasn't classified it, then `execute-plan <plan path>`. Without a remote: `grill` on the branch, which commits its edits there; the owner approves by merging the branch into the default branch.
