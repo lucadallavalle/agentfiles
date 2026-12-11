@@ -1,10 +1,10 @@
 # Handover
 
-Updated: 2026-12-07, plan 004 C01 (#71)
+Updated: 2026-12-11, plan 004 C02 (#72)
 
 ## Where we are
 
-ROADMAP steps 4 to 6 are done. Step 7, PR watch, is in progress with [plan 004](plans/004_pr-watch.md): C01 is merged (#71), the model-invoked skill `watch-pr`, which no other skill calls yet. Merged since step 6: one PR cycle and the fast path in the [development process](documentation/development_process.md), spiral-review opening `execute-plan`'s PRs where a repo has it (#59, #60), `pick-model` (#61, #62), `write-prd` (#63).
+ROADMAP steps 4 to 6 are done. Step 7, PR watch, is in progress with [plan 004](plans/004_pr-watch.md): C01 (#71) and C02 (#72) are merged: the model-invoked skill `watch-pr`, and `execute-plan` hands each chunk's PR to it; `write-plan` and `grill` don't yet (C03). Merged since step 6: one PR cycle and the fast path in the [development process](documentation/development_process.md), spiral-review opening `execute-plan`'s PRs where a repo has it (#59, #60), `pick-model` (#61, #62), `write-prd` (#63).
 
 ## Prove it
 
@@ -13,11 +13,11 @@ Expect: `All matched files use Prettier code style!`, `Tests  218 passed (218)`,
 
 ## Active chunk
 
-[Plan 004](plans/004_pr-watch.md) C02.
+[Plan 004](plans/004_pr-watch.md) C03.
 
 ## Next action
 
-`execute-plan docs/plans/004_pr-watch.md`
+`execute-plan docs/plans/004_pr-watch.md merge`
 
 ## Decisions not to reopen
 
@@ -44,11 +44,12 @@ Expect: `All matched files use Prettier code style!`, `Tests  218 passed (218)`,
 
 ## Open questions
 
-- C02: `review-chunk`'s reports are posted from the owner's account, so `execute-plan` must tell `watch-pr` that it handled them, or each starts a round.
+- C02's `agent (questionable)` rows of 2026-12-11 are for the owner to read, first the one that lets `execute-plan`'s joint watch without `merge` give a PR with an old red check or comment a round where `watch-pr` would end it `idle` (#72, F2).
+- `execute-plan`'s watch (#72) is first run end to end by the next plan's run; its joint watch without `merge` has no trial.
 - `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
 - `watch-pr`, not tested on a real PR: the idle limit in OpenCode, and a comment from an account without write access (C01's Owner check); skipped at the owner's request.
 - C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
-- The PR cycle is ahead of the skills: no skill hands its PR to `watch-pr` yet (plan 004 C02, C03) or merges a plan's PR without the owner, local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
+- The PR cycle is ahead of the skills: `write-plan` and `grill` don't hand their PRs to `watch-pr` yet (plan 004 C03) or merges a plan's PR without the owner, local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
 - `execute-plan`: an `Accept:` that passes before the work is a wrong plan (2026-11-22 and 2026-11-24 rows), but the skill names an amendment only for a chunk that can't be done as the plan says; whether it gets one, and stops the run, is unsaid.
 - `execute-plan`: a run that starts again on a pushed branch without a PR has no earlier report, so its 3 review rounds count from one.
 - `execute-plan`, untested paths: parallel chunks, a red gate on `main` after a merge, three review rounds without a `pass`, a harness without subagents. Its trial ran against a local stand-in for GitHub, not the real one.
