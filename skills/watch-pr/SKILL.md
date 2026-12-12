@@ -100,7 +100,7 @@ Post the end comment, its first line the end marker with the last N, then:
 - every untrusted comment that no earlier end comment links, by link and login;
 - what the caller or owner has to do next.
 
-At `owner`, `scope` and `red` the end comment is the owner-attention comment (`docs/documentation/development_process.md`, Owner attention), so post no other: with it, add the label, only in an owned repo, where `gh repo view --json owner --jq .owner.login` is in the `owners` of `${XDG_CONFIG_HOME:-~/.config}/agentfiles/config.json`, case-insensitive:
+At `owner`, `scope` and `red` the end comment is the owner-attention comment (`docs/documentation/development_process.md`, Owner attention), so post no other: with it, add the label, only in an owned repo: every remote's owner in `git remote -v` (the path segment before the repo's name) is in the `owners` of `${XDG_CONFIG_HOME:-~/.config}/agentfiles/config.json`, case-insensitive:
 
 ```sh
 gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=needs-human' --silent
