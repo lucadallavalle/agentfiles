@@ -66,7 +66,15 @@ Run the gate of `AGENTS.md`, when there is one, and fix what your edits broke. T
 
 If the gate fails on something you didn't write, commit but don't push, and say what failed. If a commit hook rejects the commit, leave the edits uncommitted and say why.
 
-Summarize the settled decisions and where each was written, list anything still open, and wait for the owner to confirm shared understanding before the document merges. Do not plan or write code in this skill.
+**Owner attention** (`development_process.md`): a strategy PR (`STRATEGY.md`, `ROADMAP.md`, an ADR) or PRD PR you pushed to, opened by hand or not, waits for the owner's merge, and a plan or PRD PR you leave with open questions for their answers. Comment on it, the first line `<!-- agentfiles:needs-human -->`, the second `grill: <owner merge | open questions> at <head>`, then what the owner does: read and merge it, or answer the open questions, linking them at that head. Skip it when the PR's newest comment by you starting with that marker names the same stop and head. With it, add the label, only in an owned repo: every remote's owner in `git remote -v` (the path segment before the repo's name) is in the `owners` of `${XDG_CONFIG_HOME:-~/.config}/agentfiles/config.json`, case-insensitive:
+
+```sh
+gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=needs-human' --silent
+```
+
+A foreign repo, or a missing config, gets the comment only. You never remove the label.
+
+Summarize the settled decisions and where each was written, list anything still open, say that `needs-human` stays until the PR merges or the owner removes it, and wait for the owner to confirm shared understanding before the document merges. Do not plan or write code in this skill.
 
 Once the owner confirms, if you pushed to a PR, follow the `watch-pr` skill on it, as its caller, fixing its red checks and comments yourself; you don't merge it. Report how the watch ended: the reason, the end comment's link and, for `owner` and `scope`, the question or request.
 

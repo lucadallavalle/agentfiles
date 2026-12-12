@@ -113,6 +113,6 @@ Gate: `pnpm check && pnpm compile`
 - [x] C03 — `execute-plan` labels and comments every PR it stops at or leaves to the owner, opens a handover-only `needs-human` PR at a stop without one, and writes defer findings to Known issues; after a watch's end `watch-pr` has labelled the PR
       Accept: gate; `grep -q 'agentfiles:needs-human' skills/execute-plan/SKILL.md && grep -q 'Known issues' skills/execute-plan/SKILL.md && grep -q 'docs/handover-' skills/execute-plan/SKILL.md`
       Depends: C02
-- [ ] C04 — `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner; step 10's box is checked
+- [x] C04 — `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner; step 10's box is checked
       Accept: gate; `! grep -L 'agentfiles:needs-human' skills/{write-plan,write-prd,grill,review-chunk}/SKILL.md | grep -q . && grep -q '^- \[x\] \*\*10\.' docs/ROADMAP.md`
       Depends: C03

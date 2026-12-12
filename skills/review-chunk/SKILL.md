@@ -82,6 +82,14 @@ Scope, Accept, Tests, Decision rows, Plan, Code: `ok` or the finding numbers, on
 
 The verdict is `pass` when no finding is a fix. Leave out a section with nothing in it, except Checked. Return the report to the caller as your whole answer; on a PR, also post it as a comment (`gh pr comment <n> --body-file <file>`).
 
+**Owner attention** (`development_process.md`), only run without a caller, on a PR whose report has a wrong plan or owner question finding: its next move is the owner's. Post a second comment, the first line `<!-- agentfiles:needs-human -->`, the second `review-chunk: <classes> at <head>`, then what the owner has to decide, linking the report comment and naming the findings. Skip it when the PR's newest comment by you starting with that marker names the same stop and head. With it, add the label, only in an owned repo: every remote's owner in `git remote -v` (the path segment before the repo's name) is in the `owners` of `${XDG_CONFIG_HOME:-~/.config}/agentfiles/config.json`, case-insensitive:
+
+```sh
+gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=needs-human' --silent
+```
+
+A foreign repo, or a missing config, gets the comment only. You never remove the label. Under a caller (`execute-plan`), the caller decides.
+
 ## Later rounds
 
 Asked again after fixes: review the whole diff at the new head, every check, not only the new commits and never from the implementer's reply. Keep the earlier finding numbers, say for each whether it is resolved or open, and number new findings after them.
