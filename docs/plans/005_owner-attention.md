@@ -110,7 +110,7 @@ Gate: `pnpm check && pnpm compile`
 - [x] C02 — `watch-pr` adds `needs-human` at its `owner`, `scope` and `red` ends, never removes it, and takes a comment by its own account starting with `<!-- agentfiles:` or `<!-- spiral-review:` as not the owner's
       Accept: gate; `grep -q needs-human skills/watch-pr/SKILL.md && grep -q 'spiral-review:' skills/watch-pr/SKILL.md`; the throwaway-PR run (Testing Strategy), its link and both end comments in the PR
       Depends: C01
-- [ ] C03 — `execute-plan` labels and comments every PR it stops at or leaves to the owner, opens a handover-only `needs-human` PR at a stop without one, and writes defer findings to Known issues; after a watch's end `watch-pr` has labelled the PR
+- [x] C03 — `execute-plan` labels and comments every PR it stops at or leaves to the owner, opens a handover-only `needs-human` PR at a stop without one, and writes defer findings to Known issues; after a watch's end `watch-pr` has labelled the PR
       Accept: gate; `grep -q 'agentfiles:needs-human' skills/execute-plan/SKILL.md && grep -q 'Known issues' skills/execute-plan/SKILL.md && grep -q 'docs/handover-' skills/execute-plan/SKILL.md`
       Depends: C02
 - [ ] C04 — `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner; step 10's box is checked
