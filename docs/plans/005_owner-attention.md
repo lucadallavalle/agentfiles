@@ -107,7 +107,7 @@ Gate: `pnpm check && pnpm compile`
 
 - [x] C01 — The development process has the owner-attention rule, the handover template and this repo's handover have `## Known issues` with owner questions alone in Open questions, and the new hashes are generated
       Accept: gate; `grep -q '^## Owner attention' docs/documentation/development_process.md && grep -q '^## Known issues' docs/documentation/handover_template.md && grep -q '^## Known issues' docs/HANDOVER.md && grep -q 'Known issues' docs/documentation/README.md`
-- [ ] C02 — `watch-pr` adds `needs-human` at its `owner`, `scope` and `red` ends, never removes it, and takes a comment by its own account starting with `<!-- agentfiles:` or `<!-- spiral-review:` as not the owner's
+- [x] C02 — `watch-pr` adds `needs-human` at its `owner`, `scope` and `red` ends, never removes it, and takes a comment by its own account starting with `<!-- agentfiles:` or `<!-- spiral-review:` as not the owner's
       Accept: gate; `grep -q needs-human skills/watch-pr/SKILL.md && grep -q 'spiral-review:' skills/watch-pr/SKILL.md`; the throwaway-PR run (Testing Strategy), its link and both end comments in the PR
       Depends: C01
 - [ ] C03 — `execute-plan` labels and comments every PR it stops at or leaves to the owner, opens a handover-only `needs-human` PR at a stop without one, and writes defer findings to Known issues; after a watch's end `watch-pr` has labelled the PR
