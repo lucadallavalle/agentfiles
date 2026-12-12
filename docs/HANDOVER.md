@@ -1,10 +1,10 @@
 # Handover
 
-Updated: 2026-12-12, plan 005 C02 (#78)
+Updated: 2026-12-12, plan 005 C03 (#79)
 
 ## Where we are
 
-ROADMAP steps 4 to 7 are done; step 7, PR watch, is [plan 004](plans/004_pr-watch.md): `watch-pr` (#71), hand-offs from `execute-plan`, `write-plan` and `grill` (#72, #73). Step 10, owner-attention traces, is [plan 005](plans/005_owner-attention.md) (#75): C01 (#76) the rule in the [development process](documentation/development_process.md) and `## Known issues` in the handover; C02 (#78) `watch-pr` labels its `owner`, `scope` and `red` ends; C03 and C04 change the other skills.
+ROADMAP steps 4 to 7 are done; step 7, PR watch, is [plan 004](plans/004_pr-watch.md): `watch-pr` (#71), hand-offs from `execute-plan`, `write-plan` and `grill` (#72, #73). Step 10, owner-attention traces, is [plan 005](plans/005_owner-attention.md) (#75): C01 (#76) the rule in the [development process](documentation/development_process.md) and `## Known issues` in the handover; C02 (#78) `watch-pr` labels its `owner`, `scope` and `red` ends; C03 (#79) `execute-plan` labels its stops and opens a handover-only PR at a stop without one; C04 changes the other skills.
 
 ## Prove it
 
@@ -13,7 +13,7 @@ Expect: `All matched files use Prettier code style!`, `Tests  218 passed (218)`,
 
 ## Active chunk
 
-Plan 005 C03: `execute-plan` labels and comments every PR it leaves to the owner, a handover-only PR at a stop without one, defer findings in Known issues.
+Plan 005 C04: `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner; step 10's box.
 
 ## Next action
 
@@ -47,6 +47,7 @@ Plan 005 C03: `execute-plan` labels and comments every PR it leaves to the owner
 
 - Plan 005 C01's `agent (questionable)` row of 2026-12-12 is for the owner to read: only the "read these rows" items stay in Open questions (#76).
 - Plan 005 C02's `agent (questionable)` row of 2026-12-12 is for the owner to read: `watch-pr`'s end comment at `owner`, `scope`, `red` is the owner-attention comment, its first line the end marker, no `<!-- agentfiles:needs-human -->` (#78).
+- Plan 005 C03's three `agent (questionable)` rows of 2026-12-12 are for the owner to read, first the one giving an `idle` end that stops `execute-plan`'s run the `needs-human` trace (#79).
 - C03's `agent (questionable)` rows of 2026-12-11 are for the owner to read: `write-plan`'s and `grill`'s watches can run on one PR at once (duplicate round comments, no overwritten push), a fix to choose; `write-plan` reports only after its watch ends (#73, F1 and F2).
 - C02's `agent (questionable)` rows of 2026-12-11 are for the owner to read, first the one that lets `execute-plan`'s joint watch without `merge` give a PR with an old red check or comment a round where `watch-pr` would end it `idle` (#72, F2).
 - C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
@@ -54,7 +55,8 @@ Plan 005 C03: `execute-plan` labels and comments every PR it leaves to the owner
 ## Known issues
 
 - `docs/documentation/assets/development_process.mmd` (node K5) and its PNG still name only spiral-review as adding `needs-human` (#76, review F1); no chunk of plan 005 owns the diagram.
-- The development process's Owner attention says the comment's first line is `<!-- agentfiles:needs-human -->` and doesn't name `watch-pr`'s end comment as the exception; C03's `execute-plan` must recognise that stop by the end marker (#78, review).
+- The development process's Owner attention says the comment's first line is `<!-- agentfiles:needs-human -->` and doesn't name `watch-pr`'s end comment as the exception (#78).
+- `execute-plan`: across runs its skip rule doesn't count `watch-pr`'s `end=owner|scope|red` marker, so a resumed run whose watch then ends `idle` adds a second owner-attention comment to a PR that has one and the label (#79, review F2).
 - `watch-pr`'s Owner-attention run (#78) was by Claude Code subagents with the real `owners` config, not a session in the fake home: Claude Code isn't logged in there.
 - The watch hand-offs (#72, #73) are first run end to end by the next plan, `write-plan` and `grill`; `execute-plan`'s joint watch without `merge` has no trial.
 - `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
