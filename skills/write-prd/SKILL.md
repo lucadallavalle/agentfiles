@@ -18,7 +18,7 @@ A PRD is a committed file, and a foreign repo gets none the owner didn't ask for
 
 - **No remote:** the owner's local repo. Go on.
 - **Every remote's owner** (the path segment before the repo's name) is listed, case-insensitive: an owned repo. Go on.
-- **Anything else,** a missing config included: ask the owner whether the PRD is committed here, and where it goes if not. A request that already says where the PRD goes needs no question.
+- **Anything else,** a missing config included: ask the owner whether the PRD is committed here, and where it goes if not. The question stays in your report, with no handover-only PR: the repo isn't known to be owned. A request that already says where the PRD goes needs no question.
 
 ## Read
 
@@ -60,11 +60,14 @@ Every requirement and invariant is testable, and the acceptance criteria name th
 
 1. Run the gate of `AGENTS.md`, when there is one: it also checks docs.
 2. Commit the PRD alone, `docs: PRD NNN, <title>`, shortened to the subject limit of `source_control.md`.
-3. With a remote: push the branch and open a PR ready for review, the title the commit subject, the body the PRD's Problem in a line or two and its open questions.
+3. With a remote: push the branch and open a PR ready for review, the title the commit subject, the body the PRD's Problem in a line or two and its open questions. Every PRD is the owner's to merge (`development_process.md`, Owner attention): comment on the PR, the first line `<!-- agentfiles:needs-human -->`, the second `write-prd: PRD at <head>`, then what the owner does: `grill` on the PR when Open questions holds one, linking them at that head; then read and merge it. With it, in an owned repo (Whose repo), add the label; never remove it:
+   ```sh
+   gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=needs-human' --silent
+   ```
 4. Without a remote: stop at the commit.
 
 ## Done
 
-Report the PRD's path, its branch and where that is checked out (the checkout, now off the branch it was on, or the worktree's path), the PR, or that there is none, and the open questions.
+Report the PRD's path, its branch and where that is checked out (the checkout, now off the branch it was on, or the worktree's path), the PR, or that there is none, whether you added `needs-human`, and the open questions.
 
 Next: `grill` on the PR, which settles the open questions and empties the section; the owner merges the PR, then `write-plan <PRD path>`. Without a remote: `grill` on the branch, which commits its edits there; the owner approves by merging the branch into the default branch.

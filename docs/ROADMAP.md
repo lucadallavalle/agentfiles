@@ -68,7 +68,7 @@ In the order listed; a step's number is its ID and never changes. Each step is o
     - State on the PR: one comment per round with `<!-- agentfiles:watch-pr round=N head=<sha> -->`; `watch-pr <n>` resumes from it.
     - Acts only on comments by write-access accounts and bots named in `AGENTS.md`, skipping its own; a comment is a finding to verify; a request outside the PR's scope stops it.
     - `execute-plan`: fixes by an implementer, then `review-chunk`; with `merge`, merges once green with no unanswered trusted comment; without, watches its open PRs until the idle limit. `write-plan`, `grill`: the writing session fixes.
-- [ ] **10. Owner-attention traces:** every stop for the owner is findable without the session that made it, so the owner's attention goes only there. Step 8 relies on `needs-human`.
+- [x] **10. Owner-attention traces:** every stop for the owner is findable without the session that made it, so the owner's attention goes only there. Step 8 relies on `needs-human`.
   - Decided 2026-12-11 ([decision log](decisions.md)):
     - On a PR: the `needs-human` label plus a comment saying what the owner has to do, on every PR whose next move is the owner's: `watch-pr`'s `owner`, `scope` and `red` ends (not `idle`), a plan or PRD PR with open questions, every strategy PR and PRD. `label:needs-human` is the owner's PR inbox. `watch-pr`'s `end=owner` posts the comment today, without the label.
     - Only the owner removes the label, or the PR merges or closes; a resumed session leaves it. spiral-review's `pr` adds it too and never removes it.
