@@ -1,6 +1,6 @@
 # Handover
 
-Updated: 2026-12-12, plan 005 C04 (#80)
+Updated: 2026-12-12, after plan 005
 
 ## Where we are
 
@@ -59,7 +59,8 @@ None.
 - The development process's Owner attention says the comment's first line is `<!-- agentfiles:needs-human -->` and doesn't name `watch-pr`'s end comment as the exception (#78).
 - `execute-plan`: across runs its skip rule doesn't count `watch-pr`'s `end=owner|scope|red` marker, so a resumed run whose watch then ends `idle` adds a second owner-attention comment to a PR that has one and the label (#79, review F2).
 - `watch-pr`'s Owner-attention run (#78) was by Claude Code subagents with the real `owners` config, not a session in the fake home: Claude Code isn't logged in there.
-- The watch hand-offs (#72, #73) are first run end to end by the next plan, `write-plan` and `grill`; `execute-plan`'s joint watch without `merge` has no trial.
+- Watch hand-offs run on real PRs only in part: `write-plan`'s watched #75 to `merged`, `execute-plan`'s without `merge` watched #76, #78, #79 and #80 one at a time without a round; untried: `grill`'s hand-off, a joint watch of several PRs, a fix round under a watch.
+- Plan 005's C03 and C04 are proven by review only: `execute-plan`'s `needs-human` comment and label at its stops, its handover-only PR, and the labels of `write-plan`, `write-prd`, `grill` and `review-chunk` haven't run on a real PR; only `watch-pr`'s `owner` end has (#77).
 - `watch-pr`: reopening a PR isn't an event for the idle limit, so a PR reopened after 2 h of quiet ends at once unless its checks run again.
 - `watch-pr`, not tested on a real PR: the idle limit in OpenCode, and a comment from an account without write access (C01's Owner check); skipped at the owner's request.
 - The PR cycle is ahead of the skills: no skill merges a plan's PR without the owner yet (step 8, after steps 10 and 11), local and CI review of documents wait for spiral-review, and what else reviews a PR in CI is undecided. Until spiral-review classifies PRs, each is the owner's to merge or to delegate.
