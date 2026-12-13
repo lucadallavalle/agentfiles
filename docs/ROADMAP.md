@@ -42,14 +42,13 @@ In the order listed; a step's number is its ID and never changes. Each step is o
   - Evidence 2026-11-10 (this repo's PRs #1–#39, two other owned repos, owner prompts in session transcripts, BMAD-METHOD as reference): plan execution (this repo 13 chunks by 2 pasted prompts; ~75 chunks by 16 prompts elsewhere, orchestrator with one subagent per chunk, fresh-context reviewer, 3 parallel runs), plan writing (~35 plans), grills, ~40 "give me the prompt" hand-offs between sessions, handover stale 3 times.
   - Decided ([decision log](decisions.md)), one plan, chunks in order:
     1. Common documentation: Open questions empty before a plan merges; disjoint-files rule covers shared config, schema and setup; handover written as of after its PR merges; `questionable` marker on agent decision rows. This repo's fake-home Accept setup moves to `AGENTS.md`.
-    2. `review-chunk` (model-invoked): a fresh-context review of one PR against its plan (scope, Accept, tests not weakened, decision rows, chunk box) and of its code; findings verified and triaged (fix, defer, wrong plan, owner question), at most 3 fix rounds. End state: spiral-review's Chunk review (its PRD-009, after its gauntlet, PRD-007) checks a chunk PR against its plan (scope, `Accept:` at base and head, tests not weakened, decision rows, the plan box) and its code against the chunk's sentence; `review-chunk` shrinks to calling it.
+    2. `review-chunk` (model-invoked): a fresh-context review of one PR against its plan (scope, Accept, tests not weakened, decision rows, chunk box) and of its code; findings verified and triaged (fix, defer, wrong plan, owner question), at most 3 fix rounds. Code review goes to spiral-review when installed; end state in Later.
     3. `execute-plan` (manual-only): orchestrates a merged plan from `HANDOVER.md`; one implementer subagent per chunk in its own worktree (tests first), `review-chunk` in a fresh subagent, gate and Accept re-run by the orchestrator; serial, parallel only for chunks with no `Depends:` path and disjoint files; merges only when invoked with `merge`; owns the handover.
     4. `write-plan` (model-invoked): a plan from the common `plan_template.md` (repo copy, else the machine's), as a docs PR.
     5. `grill`: pushes outcomes to the open PR's branch after the gate; edits an unmerged plan in place.
   - Done when the five chunks are merged with the gate passing, and chunks 4 and 5 ran through the merged `/agentfiles:execute-plan … merge` (after `doctor --fix` and a new session), its report in chunk 5's PR, which checks this box.
   - Each skill ends by naming the next one; project-specific steps stay in each repo's `AGENTS.md` and `Accept:` lines.
-  - Needs (settled in spiral-review's PRD-009): how `review-chunk` calls its Chunk review: which command, whose findings and triage win (`dismiss` vs the 3-round cap), whether plan-conformance findings reach the digest. Open here: whether `execute-plan` opens PRs through `ship`.
-  - Depends, from spiral-review: built: `pr`, `pr --create`, `dismiss`. Not built: Chunk review (PRD-009), after its gauntlet (PRD-007); it reads the Chunk column of the plan template's Files tables.
+  - Needs and Depends: moved to Later (`review-chunk` calls spiral-review's Chunk review); `execute-plan` opens PRs with `spiral-review pr --create`, not `ship` ([decision log](decisions.md)).
 
 - [x] **6. Skills, second pass:** redo `review-chunk` and `execute-plan` after their first runs in plan 003, as #47 redid `write-plan`; patch `grill`.
   - Evidence: the review findings deferred from #43–#46 and the trial notes, in [HANDOVER](HANDOVER.md)'s Open questions.
@@ -95,6 +94,9 @@ In the order listed; a step's number is its ID and never changes. Each step is o
 
 - spiral-review consumes the common documentation from here (D7); its own copy is replaced then.
 - Depends: spiral-review classifies a PR's loop from the paths convention in the [development process](documentation/development_process.md) (its PRD-001), and a docs-review mode for strategy and feature PRs (on its roadmap).
+- `review-chunk` calls spiral-review's Chunk review (its PRD-009, after its gauntlet, PRD-007), which checks a chunk PR against its plan (scope, `Accept:` at base and head, tests not weakened, decision rows, the plan box) and its code against the chunk's sentence; `review-chunk` keeps its own checks where Chunk review isn't available.
+  - Needs (settled in spiral-review's PRD-009): which command, whose findings and triage win (`dismiss` vs the 3-round cap), whether plan-conformance findings reach the digest.
+  - Depends, from spiral-review: built: `pr`, `pr --create`, `dismiss`. Not built: Chunk review, after its gauntlet; it reads the Chunk column of the plan template's Files tables.
 - Skills for closing a plan, reviewing agent decision rows, and a retrospective across a plan's chunks: wait for repeated practice (step 5).
 - Saved evals for the skills (test prompts and checks, kept in the repo, maybe run in CI): wait until a skill change breaks something a saved eval would have caught; the checks must tell a good run from a bad one.
 - A dedicated task framework and DSL (TBD) for defining a plan's chunks, their dependency graph and running them in parallel; the plan template's `Depends:` lines are the interim format.
