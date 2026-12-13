@@ -35,9 +35,20 @@ function git(root: string, args: readonly string[], input?: string): Buffer {
 const sha256 = (data: string | Buffer) =>
   createHash("sha256").update(data).digest("hex");
 
+/** The ref whose history ships: `origin/main`, else `HEAD` without it. */
+function shippedRef(root: string): string {
+  const ref = "origin/main";
+  return spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], {
+    cwd: root,
+  }).status === 0
+    ? ref
+    : "HEAD";
+}
+
 /**
  * Every version of the common documentation as `[name, sha256]`: each one
- * in git history, oldest first, then the working tree's.
+ * in the shipped history (`origin/main`; a branch's own commits don't
+ * ship), oldest first, then the working tree's.
  */
 export function documentationVersions(root: string): [string, string][] {
   const prefix = `${documentationDir}/`;
@@ -46,6 +57,7 @@ export function documentationVersions(root: string): [string, string][] {
     "-c",
     "core.quotePath=false",
     "log",
+    shippedRef(root),
     "--reverse",
     "--diff-merges=separate",
     "--format=",
