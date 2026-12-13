@@ -20,7 +20,17 @@ Nothing starts, and you say why, when:
 
 - there is no `origin` or `gh` can't reach it: the PRs are where the work is reviewed and merged;
 - the plan isn't on the default branch of `origin` (`main` below): execution starts only from a merged plan;
-- the plan's Open questions holds a question: it was merged before it was settled.
+- the plan's Open questions holds a question: it was merged before it was settled;
+- another run's lease on the plan is live (below): say which run and when it was last refreshed.
+
+## Lease
+
+A plan has one orchestrator at a time, and the dispatcher defers the plan's events while its run is live. The lease is an issue comment on the plan's newest merged PR from `docs/plan-NNN-<slug>` (the plan's file name, `_` as `-`): `gh pr list --state merged --head <branch> --json number`. Leases are comments by me (`gh api user --jq .login`), as `watch-pr`'s markers, whose first line is `<!-- agentfiles:execute-plan run=<start> -->`, `<start>` the run's `date -u +%Y-%m-%dT%H:%M:%SZ`; the second line is `<time>: <what you do now>`. One is live while its first line has no `end=` and its `updated_at` is within 2 h, as `watch-pr`'s idle rule.
+
+- **Take it** after the checks above: post yours, then read the leases again. Another live one with a lower comment id is the plan's run, started with yours: end yours, and nothing starts.
+- **Refresh** it by rewriting its second line at each step and each wait, and right before and after each subagent, so a long one can't let a second run start: `c=repos/{owner}/{repo}/issues/comments/<id>; gh api -X PATCH "$c" -f body="$b" --silent`. The new time makes every edit a change, which moves `updated_at`.
+- **End** it when the run ends or stops: ` end=done` or ` end=stop` before ` -->`.
+- With no merged PR from the plan's branch, there is no lease: name it among the fallbacks.
 
 ## The state is on origin
 
@@ -91,7 +101,7 @@ Anything the plan and the docs don't cover: choose, log an `agent (questionable)
 - with `merge`, a watch that ends other than `merged`;
 - a PR that isn't yours to merge, once its watch ends.
 
-At a stop, change nothing more than the trace below: give the final report with what stopped you, the chunk, its branch or PR, and what the owner has to do before running `execute-plan` again. When nothing started (Before starting), the report is the whole trace.
+At a stop, change nothing more than the trace below and the lease's end: give the final report with what stopped you, the chunk, its branch or PR, and what the owner has to do before running `execute-plan` again. When nothing started (Before starting), the report is the whole trace.
 
 ## Owner attention
 

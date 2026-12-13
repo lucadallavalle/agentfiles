@@ -137,7 +137,7 @@ Gate: `pnpm check && pnpm compile`
       Accept: gate; `pnpm vitest run src/core/dispatch.test.ts && node bin/agentfiles.js help dispatch | grep -q -- --dry-run`
       Owner check: with `dispatch` set in their `config.json`, `agentfiles dispatch --dry-run` lists the launches the owner expects for their repos
       Depends: C01
-- [ ] C03 — `execute-plan` holds a lease comment on the plan's merged PR and stops at another live lease; the dispatcher defers a plan's events while its lease is live
+- [x] C03 — `execute-plan` holds a lease comment on the plan's merged PR and stops at another live lease; the dispatcher defers a plan's events while its lease is live
       Accept: gate; `grep -q 'agentfiles:execute-plan run=' skills/execute-plan/SKILL.md && pnpm vitest run src/core/lease.test.ts`
       Depends: C02
 - [ ] C04 — `watch-pr` has the `until green` option and the `green` end; `write-plan` watches with it and reports, `grill` and `execute-plan` without `merge` in a dispatched repo; step 11's box is checked

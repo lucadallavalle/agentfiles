@@ -32,7 +32,9 @@ if (repo.fail) fail("HTTP 502: Bad Gateway");
 let m;
 if (args[0] === "pr" && args[1] === "list") {
   const state = args[args.indexOf("--state") + 1];
-  out(JSON.stringify(state === "merged" ? repo.merged : repo.open));
+  const prs = state === "merged" ? repo.merged : repo.open;
+  const head = args.includes("--head") ? args[args.indexOf("--head") + 1] : undefined;
+  out(JSON.stringify(head === undefined ? prs : prs.filter((p) => p.headRefName === head)));
 } else if ((m = /^api repos\\/\\{owner\\}\\/\\{repo\\}\\/contents\\/docs\\/plans( |\\/)(.*)$/.exec(call))) {
   if (m[1] === " ") out(Object.keys(repo.plans).map((n) => n + "\\n").join(""));
   else {
@@ -594,6 +596,87 @@ describe("dispatch", () => {
       });
       m.run();
       expect(m.launches()).toHaveLength(1);
+    });
+  });
+
+  describe("lease", () => {
+    const minutesAgo = (minutes: number) =>
+      new Date(Date.now() - minutes * 60_000).toISOString();
+    const lease = (minutes: number, end = "", login = "me"): Comment => ({
+      id: 50,
+      login,
+      at: minutesAgo(minutes),
+      body: `<!-- agentfiles:execute-plan run=2026-12-13T09:00:00Z${end} -->\nC02 implementer`,
+    });
+    const planPr = { number: 1, headRefName: "docs/plan-006-x" };
+    const state = (extra: Partial<Repo>): Repo => ({
+      ...empty(),
+      plans,
+      merged: [planPr, { number: 5, headRefName: "feat/plan-006-c01-a" }],
+      ...extra,
+    });
+
+    it("defers a plan's events while its lease is live, unrecorded, until it ends", () => {
+      const { m } = afterFirstPass({ ...empty(), plans, merged: [planPr] });
+      m.repo("r", state({ comments: { 1: [lease(10)] } }));
+      const deferred = m.run();
+      expect(deferred.code).toBe(0);
+      expect(deferred.out).toContain(
+        "deferred execute-plan docs/plans/006_x.md (chunk-merged:5): run 2026-12-13T09:00:00Z is live",
+      );
+      expect(m.launches()).toEqual([]);
+      expect(m.run(["dispatch", "--dry-run"]).out).toContain(
+        "would defer execute-plan docs/plans/006_x.md",
+      );
+      m.run();
+      expect(m.launches()).toEqual([]);
+      m.repo("r", state({ comments: { 1: [lease(1, " end=done")] } }));
+      m.run();
+      expect(m.launches().map(([, l]) => l)).toEqual([
+        "/x:execute-plan docs/plans/006_x.md",
+      ]);
+      m.run();
+      expect(m.launches()).toEqual([]);
+    });
+
+    it.each([
+      ["an expired lease", lease(121)],
+      ["an ended lease", lease(1, " end=stop")],
+      ["a lease by another account", lease(1, "", "bot")],
+    ])("doesn't defer to %s", (_, comment) => {
+      const { m } = afterFirstPass({ ...empty(), plans, merged: [planPr] });
+      m.repo("r", state({ comments: { 1: [comment] } }));
+      expect(m.run().code).toBe(0);
+      expect(m.launches()).toHaveLength(1);
+    });
+
+    it("defers an owner answer on a chunk PR of a plan with a live lease, not one on another PR", () => {
+      const { m } = afterFirstPass({ ...empty(), plans, merged: [planPr] });
+      const answered = (n: number): Comment[] => [
+        {
+          id: n * 10,
+          login: "me",
+          at: minutesAgo(5),
+          body: `<!-- agentfiles:watch-pr round=1 head=abc end=idle -->\nended`,
+        },
+        { id: n * 10 + 1, login: "me", at: minutesAgo(4), body: "Go on." },
+      ];
+      m.repo("r", {
+        ...empty(),
+        plans,
+        merged: [planPr],
+        open: [
+          { number: 9, headRefName: "feat/plan-006-c02-a" },
+          { number: 8, headRefName: "feat/other" },
+        ],
+        permissions: { me: "admin" },
+        comments: { 1: [lease(10)], 9: answered(9), 8: answered(8) },
+      });
+      const result = m.run();
+      expect(result.out).toContain(
+        "deferred execute-plan docs/plans/006_x.md (owner-answer:9:90)",
+      );
+      expect(m.launches().map(([, l]) => l)).toEqual(["/x:watch-pr 8"]);
     });
   });
 });

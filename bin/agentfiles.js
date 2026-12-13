@@ -10027,6 +10027,19 @@ function git(args, cwd, env) {
 	});
 	return result.status === 0 ? result.stdout : void 0;
 }
+/** `gh`'s stdout in `cwd`; throws with its error otherwise. */
+function gh(args, cwd, env) {
+	const result = exec("gh", args, {
+		env,
+		cwd
+	});
+	if (result.status !== 0) {
+		const reason = result.stderr.split("\n").find((line) => line.trim()) ?? (result.status === null ? "didn't start" : `exit ${String(result.status)}`);
+		const call = args.filter((a) => !a.startsWith("-")).slice(0, 2);
+		throw new Error(`gh ${call.join(" ")}: ${reason}`);
+	}
+	return result.stdout;
+}
 // src/core/plugins.ts
 /** Runs the harness's CLI and returns its output; throws on failure. */
 function harness$3(context, args) {
@@ -12435,6 +12448,68 @@ function bootstrap(options) {
 		lines: [...lines, ...result.lines]
 	};
 }
+const LeaseComment = object({
+	id: union([number(), string()]),
+	login: string(),
+	/** When the comment was last updated. */
+	at: string(),
+	body: string()
+});
+/** The lease's run and whether it ended; undefined when the body isn't one. */
+function parseLease(body) {
+	const first = body.split(/\r?\n/, 1)[0] ?? "";
+	const m = /^<!-- agentfiles:execute-plan run=(\S+)( end=\S+)? -->\s*$/.exec(first);
+	return m?.[1] ? {
+		run: m[1],
+		ended: m[2] !== void 0
+	} : void 0;
+}
+/** The live leases among `comments`, by `me` only (as `watch-pr`'s markers), oldest comment first. */
+function liveLeases(comments, me, now) {
+	const live = [];
+	for (const c of comments) {
+		if (c.login !== me) continue;
+		const lease = parseLease(c.body);
+		if (!lease || lease.ended) continue;
+		if (now - Date.parse(c.at) > 72e5) continue;
+		live.push({
+			...c,
+			run: lease.run
+		});
+	}
+	return live.sort((a, b) => Number(a.id) - Number(b.id));
+}
+/** `docs/plans/NNN_<slug>.md` → `docs/plan-NNN-<slug>`, the branch `write-plan` uses. */
+function planBranch(planPath) {
+	const m = /^(\d+)_(.+)\.md$/.exec(basename(planPath));
+	return m ? `docs/plan-${m[1] ?? ""}-${m[2] ?? ""}` : void 0;
+}
+const PullRequests$1 = array(object({ number: number() }));
+/** The live leases on the plan's newest merged PR, read with `gh` in `dir`; none without one. */
+function readLiveLeases(dir, planPath, me, env, now = Date.now()) {
+	const branch = planBranch(planPath);
+	if (!branch) return [];
+	const run = (args) => gh(args, dir, env);
+	const prs = PullRequests$1.parse(JSON.parse(run([
+		"pr",
+		"list",
+		"--state",
+		"merged",
+		"--head",
+		branch,
+		"--json",
+		"number"
+	])));
+	const pr = Math.max(...prs.map((p) => p.number));
+	if (!Number.isFinite(pr)) return [];
+	return liveLeases(run([
+		"api",
+		"--paginate",
+		`repos/{owner}/{repo}/issues/${String(pr)}/comments`,
+		"--jq",
+		".[] | {id, login: .user.login, at: .updated_at, body}"
+	]).split("\n").filter((line) => line.trim()).map((line) => LeaseComment.parse(JSON.parse(line))), me, now);
+}
 // src/core/dispatch.ts
 /** `needs-human` comments by these skills aren't `execute-plan` stops. */
 const otherSkills = [
@@ -12583,14 +12658,29 @@ function pass(config, base, env, dryRun) {
 			continue;
 		}
 		for (const [key, session] of sessions) {
+			const ids = session.ids.join(", ");
+			if (session.skill === "execute-plan") {
+				let live;
+				try {
+					live = readLiveLeases(dir, session.args, me, env)[0];
+				} catch (error) {
+					lines.push(`dispatch ${shown} error: ${error.message}; ${key} retried next pass`);
+					code = 2;
+					continue;
+				}
+				if (live) {
+					lines.push(`dispatch ${shown} ${dryRun ? "would defer" : "deferred"} ${key} (${ids}): run ${live.run} is live`);
+					continue;
+				}
+			}
 			if (dryRun) {
-				lines.push(`dispatch ${shown} would launch ${key} (${session.ids.join(", ")})`);
+				lines.push(`dispatch ${shown} would launch ${key} (${ids})`);
 				continue;
 			}
 			const [command = "", ...args] = config.launch.map((part) => part.replaceAll("{repo}", dir).replaceAll("{skill}", session.skill).replaceAll("{args}", session.args));
 			const result = launch(command, args, env, dir);
 			if (result.status === 0) {
-				lines.push(`dispatch ${shown} launched ${key} (${session.ids.join(", ")})`);
+				lines.push(`dispatch ${shown} launched ${key} (${ids})`);
 				done.push(...session.ids);
 			} else {
 				const why = result.stderr.trim().split("\n")[0] ?? "";
@@ -12642,19 +12732,6 @@ function launch(command, args, env, cwd) {
 			force: true
 		});
 	}
-}
-/** `gh`'s stdout in `cwd`; throws with its error otherwise. */
-function gh(args, cwd, env) {
-	const result = exec("gh", args, {
-		env,
-		cwd
-	});
-	if (result.status !== 0) {
-		const reason = result.stderr.split("\n").find((line) => line.trim()) ?? (result.status === null ? "didn't start" : `exit ${String(result.status)}`);
-		const call = args.filter((a) => !a.startsWith("-")).slice(0, 2);
-		throw new Error(`gh ${call.join(" ")}: ${reason}`);
-	}
-	return result.stdout;
 }
 const PullRequests = array(object({
 	number: number(),
