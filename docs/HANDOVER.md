@@ -1,10 +1,12 @@
 # Handover
 
-Updated: 2026-12-13, after the owner read plan 004's and 005's `agent (questionable)` rows
+Updated: 2026-12-13, plan 006 C01 (#84)
 
 ## Where we are
 
 ROADMAP steps 4 to 7 and 10 are done. Step 10, owner-attention traces, is [plan 005](plans/005_owner-attention.md) (#75), all merged: the rule in the [development process](documentation/development_process.md) and `## Known issues` in the handover (#76); `watch-pr` labels its `owner`, `scope` and `red` ends `needs-human` (#78); `execute-plan` labels its stops and opens a handover-only PR at a stop without one (#79); `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner (#80). `is:open label:needs-human` is the owner's PR inbox.
+
+Step 11, event-driven SDLC, is [plan 006](plans/006_event-driven-sdlc.md) (#83). C01 is done (#84): the development process's [Transitions](documentation/development_process.md#transitions) table maps each event to its next session and marks those `agentfiles dispatch` will start. C02 (the dispatcher), C03 (the lease) and C04 (watches end at green) are next.
 
 ## Prove it
 
@@ -13,11 +15,11 @@ Expect: `All matched files use Prettier code style!`, `Tests  218 passed (218)`,
 
 ## Active chunk
 
-None.
+Plan 006 C02: `agentfiles dispatch`.
 
 ## Next action
 
-`write-plan` for ROADMAP step 11, event-driven SDLC, including its two Needs, then `grill` on its PR.
+`execute-plan docs/plans/006_event-driven-sdlc.md`.
 
 ## Decisions not to reopen
 
@@ -42,11 +44,13 @@ None.
 - Owned means a remote exists and every remote's owner is in `owners`; a copy is unedited when its hash is in the append-only list: [decision log](decisions.md).
 - Step 10: who gets `needs-human` and its comment, only the owner removes it, a handover-only PR at a stop without one, `## Known issues`: [plan 005](plans/005_owner-attention.md), [development process](documentation/development_process.md#owner-attention), [decision log](decisions.md), 2026-12-11.
 - Owner read 2026-12-13: 19 `agent (questionable)` rows confirmed; the two on `write-plan`'s watch go to the step 11 plan: [decision log](decisions.md).
+- Step 11: the Transitions table, the dispatcher's events, the lease and watches ending at green: [plan 006](plans/006_event-driven-sdlc.md), [development process](documentation/development_process.md#transitions), [decision log](decisions.md), 2026-12-11 and 2026-12-13.
 - Step 7: one skill `watch-pr`, `gh` and the shell only, state on the PR, its ends, whose comments it acts on and who fixes: [ROADMAP](ROADMAP.md) step 7, [decision log](decisions.md), 2026-12-06.
 
 ## Open questions
 
-None.
+- Plan 006, for C02 (#84, review F1): the Owner answer row counts "a `needs-human` stop", the plan's Technical Approach only `execute-plan`'s; every skill writes the same marker, so read literally an owner answer on a plan PR's open questions launches `watch-pr <n>`. C02 picks one reading and the Transitions row should follow it.
+- #84, review F2: the handover-only PR line says the next session starts by Transitions, but a stop outside a plan's chunks has no row there; suggested wording: "the owner starts the session for an event without a row".
 
 ## Known issues
 
