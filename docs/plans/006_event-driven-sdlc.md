@@ -133,7 +133,7 @@ Gate: `pnpm check && pnpm compile`
 
 - [x] C01 — The development process has a `## Transitions` table of every event and its next session (an owner answer on a chunk PR → `execute-plan`), naming the ones the dispatcher handles, and the new hash is generated
       Accept: gate; `grep -q '^## Transitions' docs/documentation/development_process.md && grep -q 'agentfiles dispatch' docs/documentation/development_process.md`
-- [ ] C02 — `agentfiles dispatch` launches each plan-merged, chunk-merged, handover-merged and owner-answer event once through the `config.json` launch template, launches nothing on a repo's first pass, and keeps `dispatch` when `bootstrap` adds an owner
+- [x] C02 — `agentfiles dispatch` launches each plan-merged, chunk-merged, handover-merged and owner-answer event once through the `config.json` launch template, launches nothing on a repo's first pass, and keeps `dispatch` when `bootstrap` adds an owner
       Accept: gate; `pnpm vitest run src/core/dispatch.test.ts && node bin/agentfiles.js help dispatch | grep -q -- --dry-run`
       Owner check: with `dispatch` set in their `config.json`, `agentfiles dispatch --dry-run` lists the launches the owner expects for their repos
       Depends: C01

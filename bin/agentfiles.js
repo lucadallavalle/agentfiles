@@ -3,7 +3,7 @@ if (Number(process.versions.node.split(".")[0]) < 22) {
 	process.stderr.write("agentfiles needs Node 22 or later; this is Node " + process.versions.node + "\n");
 	process.exit(2);
 }
-import fs, { accessSync, chmodSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import fs, { accessSync, chmodSync, closeSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
 import path, { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EventEmitter } from "node:events";
@@ -12,6 +12,7 @@ import process$1 from "node:process";
 import { stripVTControlCharacters } from "node:util";
 import { createHash } from "node:crypto";
 import { isUtf8 } from "node:buffer";
+import { tmpdir } from "node:os";
 // node_modules/.pnpm/commander@15.0.0/node_modules/commander/lib/error.js
 /**
 * CommanderError class
@@ -11768,7 +11769,7 @@ function read(path, schema) {
 	}
 }
 /** Reads and validates `<root>/config/` and the common documentation; throws on the first invalid file. */
-function readConfig(root, harnesses) {
+function readConfig$1(root, harnesses) {
 	const dir = join(root, "config");
 	const instructionsSource = join(dir, "instructions.md");
 	const instructions = readFileSync(instructionsSource, "utf8");
@@ -11788,17 +11789,31 @@ function readConfig(root, harnesses) {
 	};
 }
 // src/core/owners.ts
+/** `dispatch` in `config.json`: the dispatcher's repos and launch command. */
+const DispatchConfig = strictObject({
+	/** Absolute, or `~/…`. */
+	repos: array(string().refine((p) => p.startsWith("/") || p.startsWith("~/"), { message: "a repo path is absolute or starts with ~/" })),
+	/** An argv without a shell; `{repo}`, `{skill}` and `{args}` are replaced. */
+	launch: array(string()).min(1)
+});
 /** `~/.config/agentfiles/config.json`, written by `bootstrap --owner`. */
-const AgentfilesConfig = strictObject({ owners: array(string().trim().min(1)) });
+const AgentfilesConfig = strictObject({
+	owners: array(string().trim().min(1)).default([]),
+	dispatch: DispatchConfig.optional()
+});
 function ownersPath(base) {
 	return join(base.config, "agentfiles", "config.json");
 }
 /** The owners of owned repos; none when the file doesn't exist. Throws when it doesn't parse. */
 function readOwners(path) {
+	return readConfig(path).owners;
+}
+/** The whole `config.json`; no owners when the file doesn't exist. Throws when it doesn't parse. */
+function readConfig(path) {
 	const text = readText(path);
-	if (text === void 0) return [];
+	if (text === void 0) return { owners: [] };
 	try {
-		return AgentfilesConfig.parse(JSON.parse(text)).owners;
+		return AgentfilesConfig.parse(JSON.parse(text));
 	} catch (error) {
 		const message = error instanceof ZodError ? prettifyError(error) : String(error);
 		throw new Error(`${path}: ${message}`, { cause: error });
@@ -12203,7 +12218,7 @@ function doctor(options) {
 	let stateFile;
 	try {
 		base = paths(options.env);
-		config = readConfig(options.root, options.adapters.map((a) => a.name));
+		config = readConfig$1(options.root, options.adapters.map((a) => a.name));
 		stateFile = statePath(base);
 		records = readState(stateFile);
 	} catch (error) {
@@ -12338,10 +12353,14 @@ function doctor(options) {
 /** Adds the owners not yet listed, case-insensitive; written only when one is new. */
 function addOwners(base, owners) {
 	const path = ownersPath(base);
-	const listed = readOwners(path);
+	const config = readConfig(path);
+	const listed = config.owners;
 	const added = owners.filter((owner, i) => !listed.some((o) => o.toLowerCase() === owner.toLowerCase()) && owners.findIndex((o) => o.toLowerCase() === owner.toLowerCase()) === i);
 	if (!added.length) return [];
-	writeAtomic(path, `${JSON.stringify({ owners: [...listed, ...added] }, null, 2)}\n`);
+	writeAtomic(path, `${JSON.stringify({
+		...config,
+		owners: [...listed, ...added]
+	}, null, 2)}\n`);
 	return added.map((owner) => `agentfiles ${tilde(path, base.home)} owners[] ${JSON.stringify(owner)} missing, written`);
 }
 /** `~/.local/bin/agentfiles`, a symlink to the bundle; another file there is never replaced. */
@@ -12416,6 +12435,390 @@ function bootstrap(options) {
 		lines: [...lines, ...result.lines]
 	};
 }
+// src/core/dispatch.ts
+/** `needs-human` comments by these skills aren't `execute-plan` stops. */
+const otherSkills = [
+	"write-plan",
+	"write-prd",
+	"grill",
+	"review-chunk"
+];
+const DispatchState = strictObject({
+	version: literal(1),
+	/** Repo path as written in `config.json` → the event ids recorded. */
+	repos: record$1(string(), array(string()))
+});
+function dispatchStatePath(base) {
+	return join(base.state, "agentfiles", "dispatch.json");
+}
+function lockPath(base) {
+	return join(base.state, "agentfiles", "dispatch.lock");
+}
+/** One polling pass over `dispatch.repos`: launches each new event once. */
+function dispatch(options) {
+	const { env, dryRun } = options;
+	let base;
+	let config;
+	try {
+		base = paths(env);
+		config = readConfig(ownersPath(base)).dispatch;
+	} catch (error) {
+		return {
+			lines: [`dispatch error: ${error.message}`],
+			code: 2
+		};
+	}
+	if (!config) return {
+		lines: [`dispatch error: no dispatch in ${tilde(ownersPath(base), base.home)}; add {"dispatch": {"repos": [...], "launch": [...]}}`],
+		code: 2
+	};
+	const lock = dryRun ? void 0 : takeLock(lockPath(base));
+	if (lock === false) return {
+		lines: [`dispatch: another pass is running (${tilde(lockPath(base), base.home)}); nothing done`],
+		code: 0
+	};
+	try {
+		return pass(config, base, env, dryRun);
+	} finally {
+		if (lock) rmSync(lockPath(base), { force: true });
+	}
+}
+/** Creates the lock file with this pid; false when a live process holds it. Takes over a dead one's. */
+function takeLock(path) {
+	mkdirSync(dirname(path), { recursive: true });
+	for (let attempt = 0; attempt < 2; attempt++) try {
+		const fd = openSync(path, "wx");
+		writeSync(fd, String(process.pid));
+		closeSync(fd);
+		return true;
+	} catch (error) {
+		if (error.code !== "EEXIST") throw error;
+		const pid = Number(readFileSync(path, "utf8"));
+		if (Number.isInteger(pid) && pid > 0 && alive(pid)) return false;
+		rmSync(path, { force: true });
+	}
+	return false;
+}
+function alive(pid) {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return error.code === "EPERM";
+	}
+}
+function readDispatchState(path) {
+	const text = readText(path);
+	if (text === void 0) return {
+		version: 1,
+		repos: {}
+	};
+	try {
+		return DispatchState.parse(JSON.parse(text));
+	} catch (error) {
+		const message = error instanceof ZodError ? prettifyError(error) : String(error);
+		throw new Error(`${path}: ${message}`, { cause: error });
+	}
+}
+function pass(config, base, env, dryRun) {
+	const statePath = dispatchStatePath(base);
+	const lines = [];
+	let code = 0;
+	let state;
+	let me;
+	try {
+		state = readDispatchState(statePath);
+		me = gh([
+			"api",
+			"user",
+			"--jq",
+			".login"
+		], base.home, env).trim();
+	} catch (error) {
+		return {
+			lines: [`dispatch error: ${error.message}`],
+			code: 2
+		};
+	}
+	for (const repo of config.repos) {
+		const dir = repo.startsWith("~/") ? join(base.home, repo.slice(2)) : repo;
+		const shown = tilde(dir, base.home);
+		let events;
+		try {
+			events = readEvents(dir, me, env);
+		} catch (error) {
+			lines.push(`dispatch ${shown} error: ${error.message}`);
+			code = 2;
+			continue;
+		}
+		const recorded = state.repos[repo];
+		const fresh = events.filter((e) => !recorded?.includes(e.id));
+		const sessions = /* @__PURE__ */ new Map();
+		const done = [];
+		for (const event of fresh) {
+			if (!event.launch) {
+				done.push(event.id);
+				continue;
+			}
+			const key = `${event.launch.skill} ${event.launch.args}`;
+			const session = sessions.get(key) ?? {
+				...event.launch,
+				ids: []
+			};
+			session.ids.push(event.id);
+			sessions.set(key, session);
+		}
+		if (!recorded) {
+			const n = fresh.length;
+			const what = `${String(n)} event${n === 1 ? "" : "s"}`;
+			if (dryRun) {
+				lines.push(`dispatch ${shown} first pass: would record ${what}, launch nothing`);
+				for (const [key, session] of sessions) lines.push(`dispatch ${shown} first pass, not launched: ${key} (${session.ids.join(", ")})`);
+				for (const id of done) lines.push(`dispatch ${shown} first pass, no launch: ${id}`);
+			} else {
+				lines.push(`dispatch ${shown} first pass: ${what} recorded, nothing launched`);
+				state.repos[repo] = fresh.map((e) => e.id);
+				writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`);
+			}
+			continue;
+		}
+		for (const [key, session] of sessions) {
+			if (dryRun) {
+				lines.push(`dispatch ${shown} would launch ${key} (${session.ids.join(", ")})`);
+				continue;
+			}
+			const [command = "", ...args] = config.launch.map((part) => part.replaceAll("{repo}", dir).replaceAll("{skill}", session.skill).replaceAll("{args}", session.args));
+			const result = launch(command, args, env, dir);
+			if (result.status === 0) {
+				lines.push(`dispatch ${shown} launched ${key} (${session.ids.join(", ")})`);
+				done.push(...session.ids);
+			} else {
+				const why = result.stderr.trim().split("\n")[0] ?? "";
+				lines.push(`dispatch ${shown} launch failed (${result.status === null ? "didn't start" : `exit ${String(result.status)}`}): ${key}${why ? `: ${why}` : ""}; retried next pass`);
+				code = 2;
+			}
+		}
+		if (!dryRun && done.length) {
+			state.repos[repo] = [...recorded, ...done];
+			writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`);
+		}
+	}
+	return {
+		lines,
+		code
+	};
+}
+/**
+* Runs the launch command and returns when it exits: stdout is dropped and
+* stderr goes to a temp file, so a session it leaves in the background
+* holding them doesn't keep the pass waiting.
+*/
+function launch(command, args, env, cwd) {
+	const dir = mkdtempSync(join(tmpdir(), "agentfiles-dispatch-"));
+	const file = join(dir, "stderr");
+	const fd = openSync(file, "w");
+	try {
+		const result = spawnSync(command, args, {
+			cwd,
+			env,
+			stdio: [
+				"ignore",
+				"ignore",
+				fd
+			]
+		});
+		if (result.error) return {
+			status: null,
+			stderr: result.error.message
+		};
+		return {
+			status: result.status,
+			stderr: readFileSync(file, "utf8")
+		};
+	} finally {
+		closeSync(fd);
+		rmSync(dir, {
+			recursive: true,
+			force: true
+		});
+	}
+}
+/** `gh`'s stdout in `cwd`; throws with its error otherwise. */
+function gh(args, cwd, env) {
+	const result = exec("gh", args, {
+		env,
+		cwd
+	});
+	if (result.status !== 0) {
+		const reason = result.stderr.split("\n").find((line) => line.trim()) ?? (result.status === null ? "didn't start" : `exit ${String(result.status)}`);
+		const call = args.filter((a) => !a.startsWith("-")).slice(0, 2);
+		throw new Error(`gh ${call.join(" ")}: ${reason}`);
+	}
+	return result.stdout;
+}
+const PullRequests = array(object({
+	number: number(),
+	headRefName: string()
+}));
+const Comment = object({
+	id: union([number(), string()]),
+	login: string(),
+	at: string(),
+	body: string()
+});
+/** Lines of JSON, as `gh --jq '.[] | {…}'` prints them. */
+function jsonLines(text) {
+	return text.split("\n").filter((line) => line.trim()).map((line) => Comment.parse(JSON.parse(line)));
+}
+const commentFields = "{id, login: .user.login, at: .created_at, body}";
+/** The events in one repo, read with `gh` from its checkout. */
+function readEvents(dir, me, env) {
+	const run = (args) => gh(args, dir, env);
+	const prs = (state) => PullRequests.parse(JSON.parse(run([
+		"pr",
+		"list",
+		"--state",
+		state,
+		"--limit",
+		"100",
+		"--json",
+		"number,headRefName"
+	])));
+	let planNames;
+	const planPath = (nnn) => {
+		planNames ??= notFound(() => run([
+			"api",
+			"repos/{owner}/{repo}/contents/docs/plans",
+			"--jq",
+			".[].name"
+		]).split("\n").filter(Boolean), []);
+		const name = planNames.find((n) => n.startsWith(`${nnn}_`) && n.endsWith(".md"));
+		return name && `docs/plans/${name}`;
+	};
+	const unchecked = /* @__PURE__ */ new Map();
+	const hasUnchecked = (path) => {
+		let value = unchecked.get(path);
+		if (value === void 0) {
+			const text = run([
+				"api",
+				`repos/{owner}/{repo}/contents/${path}`,
+				"-H",
+				"Accept: application/vnd.github.raw"
+			]);
+			value = /^- \[ \] C\d+/m.test(text);
+			unchecked.set(path, value);
+		}
+		return value;
+	};
+	const execute = (path) => ({
+		skill: "execute-plan",
+		args: path
+	});
+	const events = [];
+	for (const pr of prs("merged")) {
+		const branch = pr.headRefName;
+		const handover = /^docs\/handover-plan-(\d+)-c\d+$/.exec(branch);
+		const chunk = /^[a-z]+\/plan-(\d+)-c\d+-.+$/.exec(branch);
+		const plan = /^docs\/plan-(\d+)-(.+)$/.exec(branch);
+		const n = String(pr.number);
+		if (handover?.[1]) {
+			const path = planPath(handover[1]);
+			if (path) events.push({
+				id: `handover-merged:${n}`,
+				launch: execute(path)
+			});
+		} else if (chunk?.[1]) {
+			const path = planPath(chunk[1]);
+			if (path) events.push({
+				id: `chunk-merged:${n}`,
+				launch: hasUnchecked(path) ? execute(path) : void 0
+			});
+		} else if (plan?.[1]) {
+			const path = planPath(plan[1]);
+			if (path) events.push({
+				id: `plan-merged:${n}`,
+				launch: execute(path)
+			});
+		}
+	}
+	const permissions = /* @__PURE__ */ new Map();
+	const writer = (login) => {
+		let value = permissions.get(login);
+		if (value === void 0) {
+			const result = exec("gh", [
+				"api",
+				`repos/{owner}/{repo}/collaborators/${login}/permission`,
+				"--jq",
+				".permission"
+			], {
+				env,
+				cwd: dir
+			});
+			value = result.status === 0 && ["admin", "write"].includes(result.stdout.trim());
+			permissions.set(login, value);
+		}
+		return value;
+	};
+	const comments = (path, fields = commentFields) => jsonLines(run([
+		"api",
+		"--paginate",
+		`repos/{owner}/{repo}/${path}`,
+		"--jq",
+		`.[] | ${fields}`
+	]));
+	for (const pr of prs("open")) {
+		const n = String(pr.number);
+		const issue = comments(`issues/${n}/comments`);
+		const newest = latest(issue.filter((c) => c.login === me && isMarker(c.body)));
+		if (!newest || !isStop(newest.body)) continue;
+		const after = Date.parse(newest.at);
+		if (![
+			...issue,
+			...comments(`pulls/${n}/comments`),
+			...comments(`pulls/${n}/reviews`, `select(.state != "PENDING" and .body != "") | {id, login: .user.login, at: .submitted_at, body}`)
+		].some((c) => Date.parse(c.at) > after && !bySkill(c.body) && writer(c.login))) continue;
+		const chunk = /^[a-z]+\/plan-(\d+)-c\d+-.+$/.exec(pr.headRefName);
+		const path = chunk?.[1] ? planPath(chunk[1]) : void 0;
+		events.push({
+			id: `owner-answer:${n}:${String(newest.id)}`,
+			launch: chunk ? path ? execute(path) : void 0 : {
+				skill: "watch-pr",
+				args: n
+			}
+		});
+	}
+	return events;
+}
+/** The value of `read`, or `fallback` when `gh` says the path doesn't exist. */
+function notFound(read, fallback) {
+	try {
+		return read();
+	} catch (error) {
+		if (error.message.includes("HTTP 404")) return fallback;
+		throw error;
+	}
+}
+/** The newest comment; a tie goes to the later one in the list. */
+function latest(comments) {
+	let newest;
+	for (const c of comments) if (!newest || Date.parse(c.at) >= Date.parse(newest.at)) newest = c;
+	return newest;
+}
+function bySkill(body) {
+	return body.startsWith("<!-- agentfiles:") || body.startsWith("<!-- spiral-review:");
+}
+/** A `watch-pr` marker or a `needs-human` comment. */
+function isMarker(body) {
+	return body.startsWith("<!-- agentfiles:watch-pr ") || body.startsWith("<!-- agentfiles:needs-human -->");
+}
+/** A `watch-pr` end other than `merged` or `closed`, or `execute-plan`'s `needs-human` stop. */
+function isStop(body) {
+	const [first = "", second = ""] = body.split(/\r?\n/);
+	const end = /^<!-- agentfiles:watch-pr .*\bend=(\S+) -->/.exec(first);
+	if (end) return end[1] !== "merged" && end[1] !== "closed";
+	if (first.trim() === "<!-- agentfiles:needs-human -->") return !otherSkills.some((skill) => second.startsWith(`${skill}:`));
+	return false;
+}
 // src/cli/index.ts
 /** Exit codes: 0 in sync, 1 drift, 2 error (usage errors included). */
 function run(args, options) {
@@ -12442,6 +12845,14 @@ function run(args, options) {
 			adapters: options.adapters,
 			owners: flags.owner
 		}));
+	});
+	program.command("dispatch").description("Run one pass over dispatch.repos in config.json: launch the next session for each new merge or owner answer.").option("--dry-run", "print the launches without starting them or recording anything").action((flags) => {
+		const result = dispatch({
+			env: options.env,
+			dryRun: flags.dryRun === true
+		});
+		for (const line of result.lines) output.out(`${line}\n`);
+		code = result.code;
 	});
 	/** Prints a result; after a fast-forward, the same argv runs again from the new bundle. */
 	function report(result) {
