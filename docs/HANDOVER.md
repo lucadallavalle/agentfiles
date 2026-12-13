@@ -1,12 +1,12 @@
 # Handover
 
-Updated: 2026-12-13, plan 006 C04 (#87)
+Updated: 2026-12-13, after plan 006, the dispatcher's `watch-pr` launch
 
 ## Where we are
 
 ROADMAP steps 4 to 7, 10 and 11 are done. Step 10, owner-attention traces, is [plan 005](plans/005_owner-attention.md) (#75), all merged: the rule in the [development process](documentation/development_process.md) and `## Known issues` in the handover (#76); `watch-pr` labels its `owner`, `scope` and `red` ends `needs-human` (#78); `execute-plan` labels its stops and opens a handover-only PR at a stop without one (#79); `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner (#80). `is:open label:needs-human` is the owner's PR inbox.
 
-Step 11, event-driven SDLC, is [plan 006](plans/006_event-driven-sdlc.md) (#83), all merged. C01 (#84): the development process's [Transitions](documentation/development_process.md#transitions) table. C02 (#85): `agentfiles dispatch`, one polling pass over `config.json`'s `dispatch.repos` that launches the next session for plan, chunk and handover-only merges and owner answers (README, Dispatch). C03 (#86): `execute-plan` holds a lease comment on the plan's merged PR, and the dispatcher defers a plan's `execute-plan` while it is live. C04 (#87): `watch-pr <n> until green` ends `green` once the head's checks are green; `write-plan` always watches so, `grill` and `execute-plan` without `merge` in a dispatched repo, so no session waits on the owner's merge.
+Step 11, event-driven SDLC, is [plan 006](plans/006_event-driven-sdlc.md) (#83), all merged. C01 (#84): the development process's [Transitions](documentation/development_process.md#transitions) table. C02 (#85): `agentfiles dispatch`, one polling pass over `config.json`'s `dispatch.repos` that launches the next session for plan, chunk and handover-only merges and owner answers (README, Dispatch). C03 (#86): `execute-plan` holds a lease comment on the plan's merged PR, and the dispatcher defers a plan's `execute-plan` while it is live. C04 (#87): `watch-pr <n> until green` ends `green` once the head's checks are green; `write-plan` always watches so, `grill` and `execute-plan` without `merge` in a dispatched repo, so no session waits on the owner's merge. After an owner answer on a PR that isn't a chunk PR, the dispatcher launches `watch-pr <n> until green` (fast path, #87 review F1).
 
 ## Prove it
 
@@ -50,7 +50,6 @@ None.
 ## Open questions
 
 - #84, review F2: the handover-only PR line says the next session starts by Transitions, but a stop outside a plan's chunks has no row there; suggested wording: "the owner starts the session for an event without a row".
-- #87, review F1: after an owner answer on a non-chunk PR the dispatcher launches `watch-pr <n>` without `until green`, so that session waits for your merge until idle; the plan's table says `watch-pr <n>`. Launch `watch-pr <n> until green` instead (a follow-up changing the dispatcher, the Transitions row and the README)?
 
 ## Known issues
 

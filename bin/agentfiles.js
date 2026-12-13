@@ -12860,7 +12860,7 @@ function readEvents(dir, me, env) {
 			id: `owner-answer:${n}:${String(newest.id)}`,
 			launch: chunk ? path ? execute(path) : void 0 : {
 				skill: "watch-pr",
-				args: n
+				args: `${n} until green`
 			}
 		});
 	}
