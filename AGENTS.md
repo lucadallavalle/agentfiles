@@ -51,3 +51,4 @@ kill $!
 - orchestrator: the session that runs `execute-plan` for one plan. Avoid: coordinator, lead.
 - implementer: the subagent that does one chunk for the orchestrator. Avoid: worker, dev agent.
 - dispatcher: the CLI command that starts the next session when an event in the development process's transitions table happens. Avoid: scheduler, orchestrator, daemon.
+- lease: the comment on a plan's merged PR that marks its one live orchestrator run. Avoid: lock, claim.
