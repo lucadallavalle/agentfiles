@@ -14,9 +14,20 @@ function top(key: readonly (string | number)[]): string {
   return name;
 }
 
+function parts(key: readonly (string | number)[]): string[] {
+  if (
+    key.length === 2 &&
+    key.every(
+      (part) => typeof part === "string" && /^[A-Za-z0-9_-]+$/.test(part),
+    )
+  )
+    return key as string[];
+  return [top(key)];
+}
+
 /** `key = value` plus a newline; multi-line strings as a literal block. */
 function written(key: KeyPath, value: unknown): string {
-  const name = top(key);
+  const name = parts(key).slice(-1)[0] ?? "";
   if (
     typeof value === "string" &&
     value.includes("\n") &&
@@ -64,21 +75,44 @@ export const toml: Format = {
   parse: (text) => parse(text),
   written,
   set: (text, key, value, previous) => {
-    const name = top(key);
+    const names = parts(key);
+    const name = names.join(".");
     const snippet = written(key, value);
     let out: string;
     if (previous === undefined) {
-      const at = insertAt(text);
+      let at = insertAt(text);
+      if (names.length === 2) {
+        const table = names[0] ?? "";
+        const header = new RegExp(
+          `^[ \t]*\\[${table}\\][ \t]*(?:#.*)?$`,
+          "m",
+        ).exec(text);
+        if (header)
+          at =
+            header.index +
+            header[0].length +
+            (text[header.index + header[0].length] === "\n" ? 1 : 0);
+        else {
+          const before = text.slice(0, at);
+          text = `${before}${before && !before.endsWith("\n") ? "\n" : ""}[${table}]\n${text.slice(at)}`;
+          at =
+            before.length +
+            (before && !before.endsWith("\n") ? 1 : 0) +
+            table.length +
+            3;
+        }
+      }
       const before = text.slice(0, at);
       out = `${before}${before && !before.endsWith("\n") ? "\n" : ""}${snippet}${text.slice(at)}`;
     } else {
       const at = exactlyOnce(text, previous, name);
       out = text.slice(0, at) + snippet + text.slice(at + previous.length);
     }
-    return verified(text, out, name, value);
+    return verified(text, out, names, value);
   },
   remove: (text, path, previous) => {
-    const name = top(path);
+    const names = parts(path);
+    const name = names.join(".");
     if (previous === undefined)
       throw new Error(
         `${name}: can't remove safely, agentfiles has no record of its text`,
@@ -87,7 +121,7 @@ export const toml: Format = {
     return verified(
       text,
       text.slice(0, at) + text.slice(at + previous.length),
-      name,
+      names,
       undefined,
     );
   },
@@ -100,12 +134,22 @@ export const toml: Format = {
 function verified(
   before: string,
   after: string,
-  name: string,
+  names: string[],
   value: unknown,
 ): string {
   const expected: Record<string, unknown> = { ...parse(before) };
-  if (value === undefined) Reflect.deleteProperty(expected, name);
-  else expected[name] = value;
+  const name = names.join(".");
+  let target = expected;
+  for (const part of names.slice(0, -1)) {
+    const nested = target[part];
+    if (!nested || typeof nested !== "object" || Array.isArray(nested))
+      throw new Error(`${name}: not a table`);
+    target[part] = { ...nested };
+    target = target[part] as Record<string, unknown>;
+  }
+  const leaf = names.at(-1) ?? "";
+  if (value === undefined) Reflect.deleteProperty(target, leaf);
+  else target[leaf] = value;
   let actual: unknown;
   try {
     actual = parse(after);

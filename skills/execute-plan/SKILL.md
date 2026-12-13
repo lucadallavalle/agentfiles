@@ -41,7 +41,7 @@ A run keeps nothing in its session, so the first run and one after a stop start 
 - **An open PR:** bring it up to date (below), verify (4), add the review comment and the handover if they are missing, then watch (7).
 - **It depends on a chunk whose PR is unmerged:** it waits. When nothing else can run, report and stop.
 
-Chunks run serially, in plan order. Run two in parallel only when no `Depends:` path joins them and their files are disjoint, shared config, schema, setup and generated files included; when unsure, serially. Parallel chunks still merge one at a time.
+Chunks run serially, in plan order. Run two in parallel only when no `Depends:` path joins them and the plan's Chunk column (its Files tables) lists no file for both, a glob or a directory covering what it matches; when unsure, or the plan has no Chunk column, serially. Parallel chunks still merge one at a time.
 
 **Up to date.** Every chunk checks a box in the plan, appends decision rows and rewrites the handover, so a branch cut before another chunk merged conflicts with `main` and carries a handover that is no longer true. When `origin/main` has moved since a branch was cut (a parallel chunk merged first, or the owner merged a PR between two runs), merge `origin/main` into the branch, keeping both sides' plan boxes and decision rows, verify again (4) and rewrite its handover (6). A merge keeps the reviewed commits; a rebase would replace them.
 
@@ -68,7 +68,7 @@ When the run ends or stops, remove the worktrees whose branch is pushed, and nam
 ### Implementer brief
 
 - The plan's path, the chunk's line with its `Accept:`, `Owner check:` and `Depends:`, the plan sections it touches by name, and the files to read as paths, not content: `AGENTS.md`, the common documentation above, the code it will change.
-- Its worktree and branch, and the files parallel chunks own, which it must not touch.
+- Its worktree and branch, and the files parallel chunks list in the Chunk column, which it must not touch.
 - Which `Accept:` clauses are yours, not its: those that need the PR or a run only the orchestrator can make.
 - Its work: first its `Accept:` on the untouched code, which should fail (one that passes already proves nothing: it reports that and you treat it as a wrong plan); tests first where code exists; the gate and its `Accept:` clauses, passing; the chunk's box checked and nothing else in the plan changed (and the roadmap step's box when the chunk completes the step); one decision row per choice the plan and the docs don't cover, **Made By** `agent`, or `agent (questionable)` where it used judgement; commits per `source_control.md`; the branch pushed (`git push -u origin <branch>`).
 - It must not: open a PR, edit `docs/HANDOVER.md`, weaken, skip or delete a test, bypass commit signing or a hook, add a decision row that replaces an earlier one or carries the owner's name, or work around a stop (below). It stops and reports instead.
