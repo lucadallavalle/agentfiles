@@ -87,6 +87,7 @@ In the order listed; a step's number is its ID and never changes. Each step is o
   - Depends, from spiral-review: built: `pr` (classification, `needs-human` label, `spiral-review/classification` and `spiral-review/verdict` statuses). Not built: its merge policy (post-MVP, own PRD, opt-in per repo, a `spiral-review/merge-policy` status for GitHub auto-merge), allowing a plan's PR without the owner, which PRD-001 excludes today; docs review (PRD-002), so a plan's PR is reviewed; the GitHub Action, so every PR is classified, not only those opened through `pr`.
 - [ ] **9. Fast path:** one session takes a small change through the PR cycle without a plan, by the development process's three conditions.
   - Needs: whether it gets a skill, or the document is enough.
+  - Depends, from spiral-review: its fast-path check (`pr` checks a PR's fast-path claim), not built. Fast-path PRs by hand meanwhile (#88, #89).
 
 **End of this roadmap:** after step 9 the owner's 2027 strategy stops work on the tools; Later is not scheduled.
 
