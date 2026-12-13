@@ -79,6 +79,7 @@ In the order listed; a step's number is its ID and never changes. Each step is o
   - Decided 2026-12-11 ([decision log](decisions.md)):
     - A transitions table (event → next session) in the [development process](documentation/development_process.md), every transition: roadmap merged → `write-prd` or `write-plan`, PRD merged → `write-plan`, plan merged → `execute-plan <plan path>`, chunk PR merged → `execute-plan` again, an owner comment on a PR whose watch ended other than `merged` or `closed` → `watch-pr <n>`.
     - The dispatcher, local first, does the last three: `agentfiles dispatch`, one polling pass with `gh`, scheduled by the owner (e.g. a systemd user timer); repo paths and a launch command template in `config.json` (the owner's wraps the Emacs `my/agent-task-start`); what it launched in agentfiles' state directory, so an event starts one session.
+  - Needs (2026-12-13): who watches a plan's PR between `write-plan` and `grill` (two watches on one PR, `write-plan`'s report waiting on its watch); one live orchestrator per plan when the dispatcher starts `execute-plan` again after a chunk merges.
   - Depends: step 10 (the label and the handover say where a session stopped).
 - [ ] **8. Merge rule in the skills:** `execute-plan` and `write-plan` merge a PR that isn't `needs-human` and leave the others to the owner.
   - Needs: who merges while spiral-review classifies nothing: today each PR is the owner's to merge or to delegate.

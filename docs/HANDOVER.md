@@ -1,6 +1,6 @@
 # Handover
 
-Updated: 2026-12-12, after plan 005
+Updated: 2026-12-13, after the owner read plan 004's and 005's `agent (questionable)` rows
 
 ## Where we are
 
@@ -17,7 +17,7 @@ None.
 
 ## Next action
 
-`write-plan` for ROADMAP step 11, event-driven SDLC, then `grill` on its PR.
+`write-plan` for ROADMAP step 11, event-driven SDLC, including its two Needs, then `grill` on its PR.
 
 ## Decisions not to reopen
 
@@ -41,22 +41,16 @@ None.
 - Claude Code's marketplace follows `main` by HTTPS; Codex and OpenCode are pinned to the commit: [plan 002](plans/002_cli.md), [decision log](decisions.md).
 - Owned means a remote exists and every remote's owner is in `owners`; a copy is unedited when its hash is in the append-only list: [decision log](decisions.md).
 - Step 10: who gets `needs-human` and its comment, only the owner removes it, a handover-only PR at a stop without one, `## Known issues`: [plan 005](plans/005_owner-attention.md), [development process](documentation/development_process.md#owner-attention), [decision log](decisions.md), 2026-12-11.
+- Owner read 2026-12-13: 19 `agent (questionable)` rows confirmed; the two on `write-plan`'s watch go to the step 11 plan: [decision log](decisions.md).
 - Step 7: one skill `watch-pr`, `gh` and the shell only, state on the PR, its ends, whose comments it acts on and who fixes: [ROADMAP](ROADMAP.md) step 7, [decision log](decisions.md), 2026-12-06.
 
 ## Open questions
 
-- Plan 005 C01's `agent (questionable)` row of 2026-12-12 is for the owner to read: only the "read these rows" items stay in Open questions (#76).
-- Plan 005 C02's `agent (questionable)` row of 2026-12-12 is for the owner to read: `watch-pr`'s end comment at `owner`, `scope`, `red` is the owner-attention comment, its first line the end marker, no `<!-- agentfiles:needs-human -->` (#78).
-- Plan 005 C03's three `agent (questionable)` rows of 2026-12-12 are for the owner to read, first the one giving an `idle` end that stops `execute-plan`'s run the `needs-human` trace (#79).
-- Plan 005 C04's two `agent (questionable)` rows of 2026-12-12 are for the owner to read: `review-chunk`'s trace is a second comment linking its report; `grill` labels right after its push, before shared understanding is confirmed (#80).
-- C03's `agent (questionable)` rows of 2026-12-11 are for the owner to read: `write-plan`'s and `grill`'s watches can run on one PR at once (duplicate round comments, no overwritten push), a fix to choose; `write-plan` reports only after its watch ends (#73, F1 and F2).
-- C02's `agent (questionable)` rows of 2026-12-11 are for the owner to read, first the one that lets `execute-plan`'s joint watch without `merge` give a PR with an old red check or comment a round where `watch-pr` would end it `idle` (#72, F2).
-- C01's `agent (questionable)` rows of 2026-12-06 are for the owner to read.
+None.
 
 ## Known issues
 
 - `docs/documentation/assets/development_process.mmd` (node K5) and its PNG still name only spiral-review as adding `needs-human` (#76, review F1); no chunk of plan 005 owns the diagram.
-- The development process's Owner attention says the comment's first line is `<!-- agentfiles:needs-human -->` and doesn't name `watch-pr`'s end comment as the exception (#78).
 - `execute-plan`: across runs its skip rule doesn't count `watch-pr`'s `end=owner|scope|red` marker, so a resumed run whose watch then ends `idle` adds a second owner-attention comment to a PR that has one and the label (#79, review F2).
 - `watch-pr`'s Owner-attention run (#78) was by Claude Code subagents with the real `owners` config, not a session in the fake home: Claude Code isn't logged in there.
 - Watch hand-offs run on real PRs only in part: `write-plan`'s watched #75 to `merged`, `execute-plan`'s without `merge` watched #76, #78, #79 and #80 one at a time without a round; untried: `grill`'s hand-off, a joint watch of several PRs, a fix round under a watch.
