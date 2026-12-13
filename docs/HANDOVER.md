@@ -50,7 +50,6 @@ None.
 ## Open questions
 
 - #84, review F2: the handover-only PR line says the next session starts by Transitions, but a stop outside a plan's chunks has no row there; suggested wording: "the owner starts the session for an event without a row".
-
 - #87, review F1: after an owner answer on a non-chunk PR the dispatcher launches `watch-pr <n>` without `until green`, so that session waits for your merge until idle; the plan's table says `watch-pr <n>`. Launch `watch-pr <n> until green` instead (a follow-up changing the dispatcher, the Transitions row and the README)?
 
 ## Known issues
