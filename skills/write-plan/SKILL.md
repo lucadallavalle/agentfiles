@@ -56,7 +56,7 @@ Two sections are in every plan, a small one included, because the next skills wo
    ```sh
    gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=needs-human' --silent
    ```
-   Then follow the `watch-pr` skill on it, as its caller: you fix its red checks and comments yourself, and any comment you posted on it is handled. You don't merge it.
+   Then follow the `watch-pr` skill on it `until green`, as its caller: you fix its red checks and comments yourself, and any comment you posted on it is handled. You don't merge it. Once it ends, report: the PR then waits for the owner, not for you.
 4. Without a remote: stop at the commit.
 
 ## Done

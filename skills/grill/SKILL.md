@@ -76,6 +76,6 @@ A foreign repo, or a missing config, gets the comment only. You never remove the
 
 Summarize the settled decisions and where each was written, list anything still open, say that `needs-human` stays until the PR merges or the owner removes it, and wait for the owner to confirm shared understanding before the document merges. Do not plan or write code in this skill.
 
-Once the owner confirms, if you pushed to a PR, follow the `watch-pr` skill on it, as its caller, fixing its red checks and comments yourself; you don't merge it. Report how the watch ended: the reason, the end comment's link and, for `owner` and `scope`, the question or request.
+Once the owner confirms, if you pushed to a PR, follow the `watch-pr` skill on it, as its caller, fixing its red checks and comments yourself; you don't merge it. In a dispatched repo, watch `until green`: the merge or the owner's comment starts the next session. The repo is dispatched when the checkout's `git rev-parse --path-format=absolute --git-common-dir` equals that of a path in `dispatch.repos` of `${XDG_CONFIG_HOME:-~/.config}/agentfiles/config.json` (`~/` is the home directory), so a worktree counts. Report how the watch ended: the reason, the end comment's link and, for `owner` and `scope`, the question or request.
 
 Next, once the owner has merged the document: `execute-plan <plan path>` for a plan; `write-plan` for a PRD or a roadmap step.

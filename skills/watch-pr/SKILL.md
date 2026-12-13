@@ -1,6 +1,6 @@
 ---
 name: watch-pr
-description: Watch one open PR until it merges or closes, turning red checks and trusted comments into fixes and pushes; ends after 3 red rounds, 2 h idle or an owner question. Use after opening a PR, when a skill hands one over, or when asked to watch a PR.
+description: Watch one open PR until it merges or closes, or with `until green` until its checks pass, turning red checks and trusted comments into fixes and pushes; ends after 3 red rounds, 2 h idle or an owner question. Use after opening a PR, when a skill hands one over, or when asked to watch a PR.
 ---
 
 # Watch PR
@@ -9,7 +9,7 @@ Step 4 of the PR cycle (`docs/documentation/development_process.md`): the sessio
 
 The common documentation is the repo's `docs/documentation/`; when the repo has none, read the machine copy in `${XDG_CONFIG_HOME:-~/.config}/agentfiles/documentation/` instead. Every `docs/documentation/` path here means whichever of the two you read. With neither, go on without it, in the repo's own commit style.
 
-Argument: `<n>`, the PR number. Work in a checkout of the PR's repo, so `gh` resolves `{owner}/{repo}`; fix on the PR's branch (`gh pr checkout <n>` in a clean checkout, else a worktree of it). Read `AGENTS.md` (gate, bots it names) and `docs/documentation/source_control.md`.
+Arguments: `<n> [until green]`, the PR number; with `until green` the watch also ends once the PR waits only for its merge (Loop). Work in a checkout of the PR's repo, so `gh` resolves `{owner}/{repo}`; fix on the PR's branch (`gh pr checkout <n>` in a clean checkout, else a worktree of it). Read `AGENTS.md` (gate, bots it names) and `docs/documentation/source_control.md`.
 
 You wait only with `gh` and the shell. You never merge, approve, enable auto-merge, force-push, rebase or amend a pushed commit: merging is the caller's. You never remove the `needs-human` label: only the owner does.
 
@@ -32,7 +32,7 @@ Nothing is kept in the session; every start, a resumed one too, reads the PR:
 Marker forms:
 
 - round: `<!-- agentfiles:watch-pr round=N head=<sha> red=K -->`
-- end: `<!-- agentfiles:watch-pr round=N head=<sha> end=<reason> -->`, reason one of `merged`, `closed`, `red`, `idle`, `owner`, `scope`
+- end: `<!-- agentfiles:watch-pr round=N head=<sha> end=<reason> -->`, reason one of `merged`, `closed`, `green`, `red`, `idle`, `owner`, `scope`
 
 `head` is the PR's head when you post it; `red` is the fix rounds in a row without green checks.
 
@@ -58,14 +58,15 @@ Idle time counts from the PR's last event: the latest of the head commit's `comm
 Read the state, then take the first that applies:
 
 1. `state` is `MERGED` or `CLOSED`: end, `merged` or `closed`.
-2. Idle: end, `idle`.
-3. No marker yet: post `round=0 head=<sha> red=0` with a line saying you watch the PR, then go on.
-4. Checks green and the last marker's `red` above 0: set it to 0 in place, then go on:
+2. With `until green`: the checks at the head have started (none only in a repo without `.github/workflows`) and are green, `mergeable` isn't `CONFLICTING` and no trusted comment is new: end, `green` (`end=green`).
+3. Idle: end, `idle`.
+4. No marker yet: post `round=0 head=<sha> red=0` with a line saying you watch the PR, then go on.
+5. Checks green and the last marker's `red` above 0: set it to 0 in place, then go on:
    ```sh
    c=repos/{owner}/{repo}/issues/comments/<id>; b=$(gh api "$c" --jq '.body | sub("red=[0-9]+"; "red=0")'); gh api -X PATCH "$c" -f body="$b" --silent
    ```
-5. Something to do: a red check at the head, `mergeable` `CONFLICTING`, or a new trusted comment. Do a round (below), wait, then start over.
-6. Otherwise wait (below), then start over.
+6. Something to do: a red check at the head, `mergeable` `CONFLICTING`, or a new trusted comment. Do a round (below), wait, then start over.
+7. Otherwise wait (below), then start over.
 
 **Wait.** One bounded poll that returns when the PR changes or after 9 minutes, run as a background command if your shell tool offers one, else in the foreground with a 10-minute timeout:
 
@@ -98,7 +99,7 @@ Post the end comment, its first line the end marker with the last N, then:
 - the reason in a sentence; for `owner` and `scope`, the question or request with its comment's link;
 - how many other trusted comments are still new, without links: they stay new for the next watch;
 - every untrusted comment that no earlier end comment links, by link and login;
-- what the caller or owner has to do next.
+- what the caller or owner has to do next; at `green`, the owner's merge, or a comment that a later watch answers.
 
 At `owner`, `scope` and `red` the end comment is the owner-attention comment (`docs/documentation/development_process.md`, Owner attention), so post no other: with it, add the label, only in an owned repo: every remote's owner in `git remote -v` (the path segment before the repo's name) is in the `owners` of `${XDG_CONFIG_HOME:-~/.config}/agentfiles/config.json`, case-insensitive:
 
@@ -107,5 +108,7 @@ gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=needs-human' 
 ```
 
 A foreign repo, or a missing config, gets the comment and the session report only.
+
+At `green` and `idle`, no label: a `green` PR waits for a merge, not an answer.
 
 Skip the end comment and the label when the last marker is an `end` with the same reason and head and you have nothing new to link. Return to the caller the reason, the round, the head, the end comment's link, whether you added `needs-human` and the trusted comments still new; the caller decides what follows.
