@@ -466,6 +466,7 @@ describe("dispatch", () => {
 
     it.each([
       ["a watch-pr end", watchEnd("idle")],
+      ["a watch-pr green end", watchEnd("green")],
       ["an execute-plan needs-human stop", stop("Owner check at abc")],
     ])(
       "after %s launches execute-plan on a chunk PR, watch-pr on another, once",
