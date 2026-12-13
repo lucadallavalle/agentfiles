@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Command, CommanderError } from "commander";
 import { adapters } from "../adapters/index.js";
 import { bootstrap } from "../core/bootstrap.js";
+import { dispatch } from "../core/dispatch.js";
 import { doctor, type Adapter, type DoctorResult } from "../core/doctor.js";
 import type { Env } from "../core/files.js";
 import { rerun } from "../core/self.js";
@@ -71,6 +72,24 @@ export function run(args: readonly string[], options: RunOptions): number {
           owners: flags.owner,
         }),
       );
+    });
+
+  program
+    .command("dispatch")
+    .description(
+      "Run one pass over dispatch.repos in config.json: launch the next session for each new merge or owner answer.",
+    )
+    .option(
+      "--dry-run",
+      "print the launches without starting them or recording anything",
+    )
+    .action((flags: { dryRun?: true }) => {
+      const result = dispatch({
+        env: options.env,
+        dryRun: flags.dryRun === true,
+      });
+      for (const line of result.lines) output.out(`${line}\n`);
+      code = result.code;
     });
 
   /** Prints a result; after a fast-forward, the same argv runs again from the new bundle. */

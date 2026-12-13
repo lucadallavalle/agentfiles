@@ -127,6 +127,20 @@ describe("bootstrap", () => {
     });
   });
 
+  it("keeps dispatch when it adds an owner", () => {
+    const m = machine();
+    const dispatch = { repos: ["~/src/x"], launch: ["l", "{skill}"] };
+    mkdirSync(m.at(".config/agentfiles"), { recursive: true });
+    writeFileSync(
+      m.at(".config/agentfiles/config.json"),
+      JSON.stringify({ dispatch }),
+    );
+    m.run(["bootstrap", "--owner", "me"]);
+    expect(
+      JSON.parse(readFileSync(m.at(".config/agentfiles/config.json"), "utf8")),
+    ).toEqual({ owners: ["me"], dispatch });
+  });
+
   it("exits 2 when config.json doesn't parse", () => {
     const m = machine();
     mkdirSync(m.at(".config/agentfiles"), { recursive: true });

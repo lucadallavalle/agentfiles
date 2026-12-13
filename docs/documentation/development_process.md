@@ -55,14 +55,14 @@ The owner's inbox is `is:open label:needs-human`: every PR whose next move is th
 
 Each event starts the next session. `agentfiles dispatch` (the dispatcher) starts those marked dispatched; the owner starts the others.
 
-| Event                                                                                                     | Next session                                                  | Dispatched |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------- |
-| Roadmap merged                                                                                            | `write-prd` when product behaviour changes, else `write-plan` | no         |
-| PRD merged                                                                                                | `write-plan`                                                  | no         |
-| Plan merged                                                                                               | `execute-plan <plan path>`                                    | yes        |
-| Chunk PR merged, the plan has an unchecked chunk                                                          | `execute-plan <plan path>`                                    | yes        |
-| Handover-only PR of a plan's chunk merged                                                                 | `execute-plan <plan path>`                                    | yes        |
-| Owner answer: an owner comment after a watch end other than `merged` or `closed`, or a `needs-human` stop | on a chunk PR `execute-plan <plan path>`, else `watch-pr <n>` | yes        |
+| Event                                                                                                                     | Next session                                                  | Dispatched |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------- |
+| Roadmap merged                                                                                                            | `write-prd` when product behaviour changes, else `write-plan` | no         |
+| PRD merged                                                                                                                | `write-plan`                                                  | no         |
+| Plan merged                                                                                                               | `execute-plan <plan path>`                                    | yes        |
+| Chunk PR merged, the plan has an unchecked chunk                                                                          | `execute-plan <plan path>`                                    | yes        |
+| Handover-only PR of a plan's chunk merged                                                                                 | `execute-plan <plan path>`                                    | yes        |
+| Owner answer: an owner comment after a watch end other than `merged` or `closed`, or an `execute-plan` `needs-human` stop | on a chunk PR `execute-plan <plan path>`, else `watch-pr <n>` | yes        |
 
 ## Feedback to an earlier loop
 

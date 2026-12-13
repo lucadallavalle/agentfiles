@@ -2,10 +2,25 @@ import { join } from "node:path";
 import { z } from "zod";
 import { readText, type Paths } from "./files.js";
 
+/** `dispatch` in `config.json`: the dispatcher's repos and launch command. */
+const DispatchConfig = z.strictObject({
+  /** Absolute, or `~/…`. */
+  repos: z.array(
+    z.string().refine((p) => p.startsWith("/") || p.startsWith("~/"), {
+      message: "a repo path is absolute or starts with ~/",
+    }),
+  ),
+  /** An argv without a shell; `{repo}`, `{skill}` and `{args}` are replaced. */
+  launch: z.array(z.string()).min(1),
+});
+export type DispatchConfig = z.infer<typeof DispatchConfig>;
+
 /** `~/.config/agentfiles/config.json`, written by `bootstrap --owner`. */
 const AgentfilesConfig = z.strictObject({
-  owners: z.array(z.string().trim().min(1)),
+  owners: z.array(z.string().trim().min(1)).default([]),
+  dispatch: DispatchConfig.optional(),
 });
+export type AgentfilesConfig = z.infer<typeof AgentfilesConfig>;
 
 export function ownersPath(base: Paths): string {
   return join(base.config, "agentfiles", "config.json");
@@ -13,10 +28,15 @@ export function ownersPath(base: Paths): string {
 
 /** The owners of owned repos; none when the file doesn't exist. Throws when it doesn't parse. */
 export function readOwners(path: string): string[] {
+  return readConfig(path).owners;
+}
+
+/** The whole `config.json`; no owners when the file doesn't exist. Throws when it doesn't parse. */
+export function readConfig(path: string): AgentfilesConfig {
   const text = readText(path);
-  if (text === undefined) return [];
+  if (text === undefined) return { owners: [] };
   try {
-    return AgentfilesConfig.parse(JSON.parse(text)).owners;
+    return AgentfilesConfig.parse(JSON.parse(text));
   } catch (error) {
     const message =
       error instanceof z.ZodError ? z.prettifyError(error) : String(error);

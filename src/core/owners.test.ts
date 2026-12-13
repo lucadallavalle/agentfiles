@@ -2,7 +2,13 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isOwned, readOwners, repoName, urlPath } from "./owners.js";
+import {
+  isOwned,
+  readConfig,
+  readOwners,
+  repoName,
+  urlPath,
+} from "./owners.js";
 
 describe("urlPath", () => {
   it.each([
@@ -77,4 +83,23 @@ describe("readOwners", () => {
       expect(() => readOwners(file(text))).toThrow(/config\.json/);
     },
   );
+
+  it("reads dispatch, owners optional", () => {
+    const dispatch = { repos: ["/r", "~/s"], launch: ["l", "{skill}"] };
+    expect(readConfig(file(JSON.stringify({ dispatch })))).toEqual({
+      owners: [],
+      dispatch,
+    });
+  });
+
+  it.each([
+    { repos: ["r"], launch: ["l"] },
+    { repos: ["/r"], launch: [] },
+    { repos: ["/r"] },
+    { repos: ["/r"], launch: "l {skill}" },
+  ])("rejects dispatch %j", (dispatch) => {
+    expect(() => readConfig(file(JSON.stringify({ dispatch })))).toThrow(
+      /config\.json/,
+    );
+  });
 });

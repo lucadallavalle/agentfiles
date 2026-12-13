@@ -8,7 +8,7 @@ import {
 import { delimiter, dirname, join, resolve } from "node:path";
 import { doctor, type DoctorOptions, type DoctorResult } from "./doctor.js";
 import { onPath, paths, tilde, writeAtomic, type Paths } from "./files.js";
-import { ownersPath, readOwners } from "./owners.js";
+import { ownersPath, readConfig } from "./owners.js";
 import { bundlePath } from "./self.js";
 
 export interface BootstrapOptions extends Omit<DoctorOptions, "fix"> {
@@ -19,7 +19,8 @@ export interface BootstrapOptions extends Omit<DoctorOptions, "fix"> {
 /** Adds the owners not yet listed, case-insensitive; written only when one is new. */
 function addOwners(base: Paths, owners: readonly string[]): string[] {
   const path = ownersPath(base);
-  const listed = readOwners(path);
+  const config = readConfig(path);
+  const listed = config.owners;
   const added = owners.filter(
     (owner, i) =>
       !listed.some((o) => o.toLowerCase() === owner.toLowerCase()) &&
@@ -28,7 +29,7 @@ function addOwners(base: Paths, owners: readonly string[]): string[] {
   if (!added.length) return [];
   writeAtomic(
     path,
-    `${JSON.stringify({ owners: [...listed, ...added] }, null, 2)}\n`,
+    `${JSON.stringify({ ...config, owners: [...listed, ...added] }, null, 2)}\n`,
   );
   return added.map(
     (owner) =>

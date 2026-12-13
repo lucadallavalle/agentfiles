@@ -3,7 +3,7 @@
 My agent development setup, like dotfiles but for coding agents: Claude Code, OpenCode and Codex.
 It encodes my [development process](docs/documentation/development_process.md) once and applies it on every machine I code on, local or cloud. It never adds a committed file to a repo I only contribute to.
 
-Status: `agentfiles bootstrap` sets up a machine and `agentfiles doctor` keeps it in sync: the plugins of Claude Code, Codex and OpenCode at the CLI's commit, their user-level config, the common documentation, and the copies in owned repos ([plan 001](docs/plans/001_user-level-config.md), [plan 002](docs/plans/002_cli.md)). Design: [ADR-001](docs/adr/ADR-001_general-design.md); all decisions: [decision log](docs/decisions.md).
+Status: `agentfiles bootstrap` sets up a machine, `agentfiles doctor` keeps it in sync and `agentfiles dispatch` starts the next session after a merge or an owner answer ([plan 006](docs/plans/006_event-driven-sdlc.md)); `doctor` covers the plugins of Claude Code, Codex and OpenCode at the CLI's commit, their user-level config, the common documentation, and the copies in owned repos ([plan 001](docs/plans/001_user-level-config.md), [plan 002](docs/plans/002_cli.md)). Design: [ADR-001](docs/adr/ADR-001_general-design.md); all decisions: [decision log](docs/decisions.md).
 
 ## How it works
 
@@ -47,6 +47,41 @@ Run from a git clone on branch `main` without local changes, `doctor` first fetc
 ## Owned repos
 
 In a repo whose remotes all belong to an owner listed in `~/.config/agentfiles/config.json` (`{"owners": ["<name>", …]}`, case-insensitive, any host), `doctor` also checks the common documentation copies in `docs/documentation/` (`repo <path> <state>`): `--fix` writes missing and outdated copies and removes ones no longer shipped, never overwrites an edited copy and never commits. A copy is unedited when its hash is in `config/documentation-hashes.json`, every version ever shipped (`pnpm generate` appends, the gate keeps it append-only). Outside a git repo, in a foreign repo (a fork of one included) and in this repo, `doctor` says nothing about the repo.
+
+## Dispatch
+
+`agentfiles dispatch` (the dispatcher) runs one pass over your owned repos and starts the next session for each transition it handles ([development process](docs/documentation/development_process.md), Transitions): a merged plan, chunk or handover-only PR starts `execute-plan <plan path>`, an owner comment after a stop `execute-plan` on a chunk PR, else `watch-pr <n>`. Each event launches once, one session per plan per pass; the launched events are in `~/.local/state/agentfiles/dispatch.json`, and a launch that exits other than 0 is retried next pass. A repo's first pass records what it finds and launches nothing. `--dry-run` prints the launches and records nothing. Needs `gh`, logged in. Configure it in `~/.config/agentfiles/config.json`; without `dispatch` it exits 2:
+
+```json
+{
+  "owners": ["<name>"],
+  "dispatch": {
+    "repos": ["~/src/<repo>"],
+    "launch": [
+      "emacsclient",
+      "-e",
+      "(my-start \"{repo}\" \"/agentfiles:{skill} {args}\")"
+    ]
+  }
+}
+```
+
+`launch` is an argv, run without a shell in the repo; `{repo}`, `{skill}` and `{args}` are replaced. It must return once the session has started. Schedule it yourself, for example with a systemd user timer:
+
+```ini
+# ~/.config/systemd/user/agentfiles-dispatch.service
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/agentfiles dispatch
+
+# ~/.config/systemd/user/agentfiles-dispatch.timer
+[Timer]
+OnCalendar=*:0/5
+[Install]
+WantedBy=timers.target
+```
+
+Then `systemctl --user enable --now agentfiles-dispatch.timer`. A pass that finds another one running exits 0.
 
 ## Layout
 
