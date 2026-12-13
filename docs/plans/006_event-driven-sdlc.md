@@ -13,10 +13,10 @@ When a merge or an owner answer happens, the next session starts without the own
 
 ## Prerequisites
 
-| Prerequisite                            | Status | Notes                                                          |
-| --------------------------------------- | ------ | -------------------------------------------------------------- |
-| Step 10: owner-attention traces         | Done   | Plan 005; the label tells where a session stopped              |
-| The owner's read of the 2026-12-11 rows | Open   | #82 adds this step's two Needs to the ROADMAP; it merges first |
+| Prerequisite                            | Status | Notes                                             |
+| --------------------------------------- | ------ | ------------------------------------------------- |
+| Step 10: owner-attention traces         | Done   | Plan 005; the label tells where a session stopped |
+| The owner's read of the 2026-12-11 rows | Done   | #82 adds this step's two Needs to the ROADMAP     |
 
 ## Breaking Changes
 
