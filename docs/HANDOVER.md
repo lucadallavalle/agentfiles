@@ -1,25 +1,25 @@
 # Handover
 
-Updated: 2026-12-13, plan 006 C03 (#86)
+Updated: 2026-12-13, plan 006 C04 (#87)
 
 ## Where we are
 
-ROADMAP steps 4 to 7 and 10 are done. Step 10, owner-attention traces, is [plan 005](plans/005_owner-attention.md) (#75), all merged: the rule in the [development process](documentation/development_process.md) and `## Known issues` in the handover (#76); `watch-pr` labels its `owner`, `scope` and `red` ends `needs-human` (#78); `execute-plan` labels its stops and opens a handover-only PR at a stop without one (#79); `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner (#80). `is:open label:needs-human` is the owner's PR inbox.
+ROADMAP steps 4 to 7, 10 and 11 are done. Step 10, owner-attention traces, is [plan 005](plans/005_owner-attention.md) (#75), all merged: the rule in the [development process](documentation/development_process.md) and `## Known issues` in the handover (#76); `watch-pr` labels its `owner`, `scope` and `red` ends `needs-human` (#78); `execute-plan` labels its stops and opens a handover-only PR at a stop without one (#79); `write-plan`, `write-prd`, `grill` and `review-chunk` label the PRs they leave to the owner (#80). `is:open label:needs-human` is the owner's PR inbox.
 
-Step 11, event-driven SDLC, is [plan 006](plans/006_event-driven-sdlc.md) (#83). C01 (#84): the development process's [Transitions](documentation/development_process.md#transitions) table. C02 (#85): `agentfiles dispatch`, one polling pass over `config.json`'s `dispatch.repos` that launches the next session for plan, chunk and handover-only merges and owner answers (README, Dispatch). C03 (#86): `execute-plan` holds a lease comment on the plan's merged PR, and the dispatcher defers a plan's `execute-plan` while it is live. C04 (watches end at green) is next.
+Step 11, event-driven SDLC, is [plan 006](plans/006_event-driven-sdlc.md) (#83), all merged. C01 (#84): the development process's [Transitions](documentation/development_process.md#transitions) table. C02 (#85): `agentfiles dispatch`, one polling pass over `config.json`'s `dispatch.repos` that launches the next session for plan, chunk and handover-only merges and owner answers (README, Dispatch). C03 (#86): `execute-plan` holds a lease comment on the plan's merged PR, and the dispatcher defers a plan's `execute-plan` while it is live. C04 (#87): `watch-pr <n> until green` ends `green` once the head's checks are green; `write-plan` always watches so, `grill` and `execute-plan` without `merge` in a dispatched repo, so no session waits on the owner's merge.
 
 ## Prove it
 
 Run: `pnpm install && pnpm check && pnpm compile`
-Expect: `All matched files use Prettier code style!`, `Tests  276 passed (276)`, `✔ Validation passed`, `compile` without errors.
+Expect: `All matched files use Prettier code style!`, `Tests  277 passed (277)`, `✔ Validation passed`, `compile` without errors.
 
 ## Active chunk
 
-Plan 006 C04: watches end at green.
+None.
 
 ## Next action
 
-`execute-plan docs/plans/006_event-driven-sdlc.md`.
+`write-plan` for ROADMAP step 8, the merge rule in the skills, then `grill` on its PR.
 
 ## Decisions not to reopen
 
@@ -44,17 +44,20 @@ Plan 006 C04: watches end at green.
 - Owned means a remote exists and every remote's owner is in `owners`; a copy is unedited when its hash is in the append-only list: [decision log](decisions.md).
 - Step 10: who gets `needs-human` and its comment, only the owner removes it, a handover-only PR at a stop without one, `## Known issues`: [plan 005](plans/005_owner-attention.md), [development process](documentation/development_process.md#owner-attention), [decision log](decisions.md), 2026-12-11.
 - Owner read 2026-12-13: 19 `agent (questionable)` rows confirmed; the two on `write-plan`'s watch go to the step 11 plan: [decision log](decisions.md).
-- Step 11: the Transitions table; the dispatcher's events, one session per plan per pass, launches recorded only on exit 0, first pass records only; only `execute-plan`'s `needs-human` comment is a stop for an owner answer; one lease per run on the plan's merged PR, by the `gh` user, live without `end` within 2 h; watches ending at green: [plan 006](plans/006_event-driven-sdlc.md), [development process](documentation/development_process.md#transitions), [decision log](decisions.md), 2026-12-11 and 2026-12-13.
+- Step 11: the Transitions table; the dispatcher's events, one session per plan per pass, launches recorded only on exit 0, first pass records only; only `execute-plan`'s `needs-human` comment is a stop for an owner answer; one lease per run on the plan's merged PR, by the `gh` user, live without `end` within 2 h; watches end `green` once the head's checks have started and are green, the PR isn't conflicting and no trusted comment is new, without `needs-human`: [plan 006](plans/006_event-driven-sdlc.md), [development process](documentation/development_process.md#transitions), [decision log](decisions.md), 2026-12-11 and 2026-12-13.
 - Step 7: one skill `watch-pr`, `gh` and the shell only, state on the PR, its ends, whose comments it acts on and who fixes: [ROADMAP](ROADMAP.md) step 7, [decision log](decisions.md), 2026-12-06.
 
 ## Open questions
 
 - #84, review F2: the handover-only PR line says the next session starts by Transitions, but a stop outside a plan's chunks has no row there; suggested wording: "the owner starts the session for an event without a row".
 
+- #87, review F1: after an owner answer on a non-chunk PR the dispatcher launches `watch-pr <n>` without `until green`, so that session waits for your merge until idle; the plan's table says `watch-pr <n>`. Launch `watch-pr <n> until green` instead (a follow-up changing the dispatcher, the Transitions row and the README)?
+
 ## Known issues
 
 - `agentfiles dispatch`: an owner answer on an open handover-only PR launches `watch-pr <n>` (the plan's "any other PR"), though `execute-plan` doesn't watch that PR; it reads only the latest 100 merged and 100 open PRs per repo (#85).
 - The lease (#86) is proven by review only until an `execute-plan` run posts one; a plan merged from a branch other than `docs/plan-NNN-<slug>` (plans 004 and 005) has no lease, and a subagent over 2 h lets a second run start (its push then fails).
+- `until green` (#87) is proven by review only: no `write-plan`, `grill` or dispatched `execute-plan` has ended a watch `green` yet.
 - `agentfiles dispatch` hasn't run against a real repo; its tests use a stub `gh` (C02's Owner check, #85).
 - `docs/documentation/assets/development_process.mmd` (node K5) and its PNG still name only spiral-review as adding `needs-human` (#76, review F1); no chunk of plan 005 owns the diagram.
 - `execute-plan`: across runs its skip rule doesn't count `watch-pr`'s `end=owner|scope|red` marker, so a resumed run whose watch then ends `idle` adds a second owner-attention comment to a PR that has one and the label (#79, review F2).
