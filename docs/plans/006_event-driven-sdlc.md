@@ -140,6 +140,6 @@ Gate: `pnpm check && pnpm compile`
 - [x] C03 — `execute-plan` holds a lease comment on the plan's merged PR and stops at another live lease; the dispatcher defers a plan's events while its lease is live
       Accept: gate; `grep -q 'agentfiles:execute-plan run=' skills/execute-plan/SKILL.md && pnpm vitest run src/core/lease.test.ts`
       Depends: C02
-- [ ] C04 — `watch-pr` has the `until green` option and the `green` end; `write-plan` watches with it and reports, `grill` and `execute-plan` without `merge` in a dispatched repo; step 11's box is checked
+- [x] C04 — `watch-pr` has the `until green` option and the `green` end; `write-plan` watches with it and reports, `grill` and `execute-plan` without `merge` in a dispatched repo; step 11's box is checked
       Accept: gate; `grep -q 'until green' skills/watch-pr/SKILL.md && grep -q 'end=green' skills/watch-pr/SKILL.md && grep -q 'until green' skills/write-plan/SKILL.md && grep -q 'until green' skills/grill/SKILL.md && grep -q 'until green' skills/execute-plan/SKILL.md && grep -q '^- \[x\] \*\*11\.' docs/ROADMAP.md`
       Depends: C03
