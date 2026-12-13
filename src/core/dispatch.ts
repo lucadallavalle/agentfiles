@@ -11,7 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { exec } from "./exec.js";
+import { exec, gh } from "./exec.js";
+import { readLiveLeases } from "./lease.js";
 import {
   paths,
   readText,
@@ -205,10 +206,28 @@ function pass(
       continue;
     }
     for (const [key, session] of sessions) {
+      const ids = session.ids.join(", ");
+      // A plan with a live `execute-plan` run: its events wait, unrecorded, for a later pass.
+      if (session.skill === "execute-plan") {
+        let live;
+        try {
+          live = readLiveLeases(dir, session.args, me, env)[0];
+        } catch (error) {
+          lines.push(
+            `dispatch ${shown} error: ${(error as Error).message}; ${key} retried next pass`,
+          );
+          code = 2;
+          continue;
+        }
+        if (live) {
+          lines.push(
+            `dispatch ${shown} ${dryRun ? "would defer" : "deferred"} ${key} (${ids}): run ${live.run} is live`,
+          );
+          continue;
+        }
+      }
       if (dryRun) {
-        lines.push(
-          `dispatch ${shown} would launch ${key} (${session.ids.join(", ")})`,
-        );
+        lines.push(`dispatch ${shown} would launch ${key} (${ids})`);
         continue;
       }
       const argv = config.launch.map((part) =>
@@ -220,9 +239,7 @@ function pass(
       const [command = "", ...args] = argv;
       const result = launch(command, args, env, dir);
       if (result.status === 0) {
-        lines.push(
-          `dispatch ${shown} launched ${key} (${session.ids.join(", ")})`,
-        );
+        lines.push(`dispatch ${shown} launched ${key} (${ids})`);
         done.push(...session.ids);
       } else {
         const why = result.stderr.trim().split("\n")[0] ?? "";
@@ -266,21 +283,6 @@ function launch(
     closeSync(fd);
     rmSync(dir, { recursive: true, force: true });
   }
-}
-
-/** `gh`'s stdout in `cwd`; throws with its error otherwise. */
-function gh(args: readonly string[], cwd: string, env: Env): string {
-  const result = exec("gh", args, { env, cwd });
-  if (result.status !== 0) {
-    const reason =
-      result.stderr.split("\n").find((line) => line.trim()) ??
-      (result.status === null
-        ? "didn't start"
-        : `exit ${String(result.status)}`);
-    const call = args.filter((a) => !a.startsWith("-")).slice(0, 2);
-    throw new Error(`gh ${call.join(" ")}: ${reason}`);
-  }
-  return result.stdout;
 }
 
 const PullRequests = z.array(
