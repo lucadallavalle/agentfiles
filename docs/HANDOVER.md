@@ -1,6 +1,6 @@
 # Handover
 
-Updated: 2026-12-13, after plan 006, the dispatcher's `watch-pr` launch
+Updated: 2026-12-13, steps 8 and 9 wait for spiral-review
 
 ## Where we are
 
@@ -19,10 +19,11 @@ None.
 
 ## Next action
 
-`write-plan` for ROADMAP step 8, the merge rule in the skills, then `grill` on its PR.
+Wait for spiral-review, which works first on what steps 8 and 9 depend on: docs review, its GitHub Action, the fast-path check, the merge policy ([ROADMAP](ROADMAP.md)). Then `write-plan` for the first step unblocked.
 
 ## Decisions not to reopen
 
+- Steps 8 and 9 wait for spiral-review; no work around it (owner, 2026-12-13): [ROADMAP](ROADMAP.md), [decision log](decisions.md).
 - User level only, one plugin per harness, neutral core plus adapters, spiral-review owns its setup: [ADR-001](adr/ADR-001_general-design.md).
 - Work runs in strategy, feature and execution loops, every PR through one PR cycle; the owner approves every strategy PR and PRD, a plan or execution PR only when `needs-human`; execution starts only from a merged plan or on the fast path; agent rows that replace a decision need the owner: [development process](documentation/development_process.md), [decision log](decisions.md).
 - User-level config: tracked entries (files, keys, list elements) with one drift rule and six states, plugins carry hooks and MCP servers, env references only, one neutral shell-prefix permissions list, `config/`, one tracked `instructions.md` per machine: [plan 001](plans/001_user-level-config.md), [decision log](decisions.md).
