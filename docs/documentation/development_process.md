@@ -53,7 +53,7 @@ The owner's inbox is `is:open label:needs-human`: every PR whose next move is th
 
 ## Transitions
 
-Each event starts the next session. `agentfiles dispatch` (the dispatcher) starts those marked dispatched; the owner starts the others.
+Each event starts the next session. `agentfiles dispatch` (the dispatcher) starts those marked dispatched; the owner starts the others, and the session for an event without a row (e.g. a handover-only PR outside a plan's chunks).
 
 | Event                                                                                                                     | Next session                                                              | Dispatched |
 | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------- |

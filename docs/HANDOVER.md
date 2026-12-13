@@ -49,7 +49,7 @@ None.
 
 ## Open questions
 
-- #84, review F2: the handover-only PR line says the next session starts by Transitions, but a stop outside a plan's chunks has no row there; suggested wording: "the owner starts the session for an event without a row".
+None.
 
 ## Known issues
 
