@@ -75,7 +75,7 @@ In the order listed; a step's number is its ID and never changes. Each step is o
     - Without a PR (`execute-plan` stopping before one, `write-plan` or `write-prd` asking where a document goes): a handover-only PR labelled `needs-human`, its Open questions owner questions only; without a remote, a commit on its own branch; a foreign repo gets only the session report.
     - `handover_template.md` gets `## Known issues` after Open questions; this repo's non-owner items move there.
   - Skills: `watch-pr`, `execute-plan`, `write-plan`, `write-prd`, `review-chunk`, `grill`; the rule goes in the [development process](documentation/development_process.md).
-- [ ] **11. Event-driven SDLC:** a merge or an owner answer starts the next session; no session waits on the owner.
+- [x] **11. Event-driven SDLC:** a merge or an owner answer starts the next session; no session waits on the owner.
   - Decided 2026-12-11 ([decision log](decisions.md)):
     - A transitions table (event → next session) in the [development process](documentation/development_process.md), every transition: roadmap merged → `write-prd` or `write-plan`, PRD merged → `write-plan`, plan merged → `execute-plan <plan path>`, chunk PR merged → `execute-plan` again, an owner comment on a PR whose watch ended other than `merged` or `closed` → `watch-pr <n>`.
     - The dispatcher, local first, does the last three: `agentfiles dispatch`, one polling pass with `gh`, scheduled by the owner (e.g. a systemd user timer); repo paths and a launch command template in `config.json` (the owner's wraps the Emacs `my/agent-task-start`); what it launched in agentfiles' state directory, so an event starts one session.
