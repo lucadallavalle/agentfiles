@@ -6,13 +6,9 @@ Add Pi to `bootstrap` and `doctor` so its skills and user-level configuration fo
 
 ## References
 
-- Roadmap step 12 (proposed in the current checkout).
+- [Roadmap step 12](../ROADMAP.md).
 - [ADR-001](../adr/ADR-001_general-design.md), [plan 001](001_user-level-config.md) and [plan 002](002_cli.md): adapters, tracked entries and plugin installation.
 - Pi's [packages](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md), [skills](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) and [configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md).
-
-## Prerequisites
-
-The proposed roadmap step 12 must merge before C02 checks it off.
 
 ## Scope
 
@@ -35,11 +31,11 @@ The following approach assumes the recommendations in Open questions. Audit the 
 
 ### Key Decisions
 
-| Decision | Choice                                          | Rationale                                                                           |
-| -------- | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Delivery | Pi package and CLI adapter                      | The request and proposed roadmap step 12 require skills and config through the CLI. |
-| Commit   | Pin the package to the CLI's commit             | Matches the existing plugin contract in plan 002.                                   |
-| Drift    | Preserve edited and conflicting tracked entries | Plan 001's existing contract.                                                       |
+| Decision | Choice                                          | Rationale                                                                  |
+| -------- | ----------------------------------------------- | -------------------------------------------------------------------------- |
+| Delivery | Pi package and CLI adapter                      | The request and roadmap step 12 require skills and config through the CLI. |
+| Commit   | Pin the package to the CLI's commit             | Matches the existing plugin contract in plan 002.                          |
+| Drift    | Preserve edited and conflicting tracked entries | Plan 001's existing contract.                                              |
 
 ## Implementation
 
