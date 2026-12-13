@@ -447,7 +447,8 @@ export function readEvents(dir: string, me: string, env: Env): DispatchEvent[] {
         ? path
           ? execute(path)
           : undefined
-        : { skill: "watch-pr", args: n },
+        : // Every repo the dispatcher works on is dispatched: no session waits on the owner's merge.
+          { skill: "watch-pr", args: `${n} until green` },
     });
   }
   return events;

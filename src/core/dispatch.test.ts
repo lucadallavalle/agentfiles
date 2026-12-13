@@ -481,7 +481,7 @@ describe("dispatch", () => {
         ).toEqual(["/x:execute-plan docs/plans/006_x.md"]);
         expect(
           answer("feat/other", { comments }).launched.map(([, l]) => l),
-        ).toEqual(["/x:watch-pr 9"]);
+        ).toEqual(["/x:watch-pr 9 until green"]);
       },
     );
 
@@ -677,7 +677,9 @@ describe("dispatch", () => {
       expect(result.out).toContain(
         "deferred execute-plan docs/plans/006_x.md (owner-answer:9:90)",
       );
-      expect(m.launches().map(([, l]) => l)).toEqual(["/x:watch-pr 8"]);
+      expect(m.launches().map(([, l]) => l)).toEqual([
+        "/x:watch-pr 8 until green",
+      ]);
     });
   });
 });
