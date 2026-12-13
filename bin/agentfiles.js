@@ -3,7 +3,7 @@ if (Number(process.versions.node.split(".")[0]) < 22) {
 	process.stderr.write("agentfiles needs Node 22 or later; this is Node " + process.versions.node + "\n");
 	process.exit(2);
 }
-import fs, { accessSync, chmodSync, closeSync, constants, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
+import fs, { accessSync, chmodSync, closeSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
 import path, { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EventEmitter } from "node:events";
@@ -12,6 +12,7 @@ import process$1 from "node:process";
 import { stripVTControlCharacters } from "node:util";
 import { createHash } from "node:crypto";
 import { isUtf8 } from "node:buffer";
+import { tmpdir } from "node:os";
 // node_modules/.pnpm/commander@15.0.0/node_modules/commander/lib/error.js
 /**
 * CommanderError class
@@ -12552,16 +12553,6 @@ function pass(config, base, env, dryRun) {
 		}
 		const recorded = state.repos[repo];
 		const fresh = events.filter((e) => !recorded?.includes(e.id));
-		if (!recorded) {
-			const n = fresh.length;
-			const what = `${String(n)} event${n === 1 ? "" : "s"}`;
-			lines.push(dryRun ? `dispatch ${shown} first pass: would record ${what}, launch nothing` : `dispatch ${shown} first pass: ${what} recorded, nothing launched`);
-			if (!dryRun) {
-				state.repos[repo] = fresh.map((e) => e.id);
-				writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`);
-			}
-			continue;
-		}
 		const sessions = /* @__PURE__ */ new Map();
 		const done = [];
 		for (const event of fresh) {
@@ -12577,16 +12568,27 @@ function pass(config, base, env, dryRun) {
 			session.ids.push(event.id);
 			sessions.set(key, session);
 		}
+		if (!recorded) {
+			const n = fresh.length;
+			const what = `${String(n)} event${n === 1 ? "" : "s"}`;
+			if (dryRun) {
+				lines.push(`dispatch ${shown} first pass: would record ${what}, launch nothing`);
+				for (const [key, session] of sessions) lines.push(`dispatch ${shown} first pass, not launched: ${key} (${session.ids.join(", ")})`);
+				for (const id of done) lines.push(`dispatch ${shown} first pass, no launch: ${id}`);
+			} else {
+				lines.push(`dispatch ${shown} first pass: ${what} recorded, nothing launched`);
+				state.repos[repo] = fresh.map((e) => e.id);
+				writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`);
+			}
+			continue;
+		}
 		for (const [key, session] of sessions) {
 			if (dryRun) {
 				lines.push(`dispatch ${shown} would launch ${key} (${session.ids.join(", ")})`);
 				continue;
 			}
 			const [command = "", ...args] = config.launch.map((part) => part.replaceAll("{repo}", dir).replaceAll("{skill}", session.skill).replaceAll("{args}", session.args));
-			const result = exec(command, args, {
-				env,
-				cwd: dir
-			});
+			const result = launch(command, args, env, dir);
 			if (result.status === 0) {
 				lines.push(`dispatch ${shown} launched ${key} (${session.ids.join(", ")})`);
 				done.push(...session.ids);
@@ -12605,6 +12607,41 @@ function pass(config, base, env, dryRun) {
 		lines,
 		code
 	};
+}
+/**
+* Runs the launch command and returns when it exits: stdout is dropped and
+* stderr goes to a temp file, so a session it leaves in the background
+* holding them doesn't keep the pass waiting.
+*/
+function launch(command, args, env, cwd) {
+	const dir = mkdtempSync(join(tmpdir(), "agentfiles-dispatch-"));
+	const file = join(dir, "stderr");
+	const fd = openSync(file, "w");
+	try {
+		const result = spawnSync(command, args, {
+			cwd,
+			env,
+			stdio: [
+				"ignore",
+				"ignore",
+				fd
+			]
+		});
+		if (result.error) return {
+			status: null,
+			stderr: result.error.message
+		};
+		return {
+			status: result.status,
+			stderr: readFileSync(file, "utf8")
+		};
+	} finally {
+		closeSync(fd);
+		rmSync(dir, {
+			recursive: true,
+			force: true
+		});
+	}
 }
 /** `gh`'s stdout in `cwd`; throws with its error otherwise. */
 function gh(args, cwd, env) {

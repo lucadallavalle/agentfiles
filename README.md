@@ -50,7 +50,7 @@ In a repo whose remotes all belong to an owner listed in `~/.config/agentfiles/c
 
 ## Dispatch
 
-`agentfiles dispatch` (the dispatcher) runs one pass over your owned repos and starts the next session for each transition it handles ([development process](docs/documentation/development_process.md), Transitions): a merged plan, chunk or handover-only PR starts `execute-plan <plan path>`, an owner comment after a stop `execute-plan` on a chunk PR, else `watch-pr <n>`. Each event launches once, one session per plan per pass; the launched events are in `~/.local/state/agentfiles/dispatch.json`, and a launch that exits other than 0 is retried next pass. A repo's first pass records what it finds and launches nothing. `--dry-run` prints the launches and records nothing. Needs `gh`, logged in. Configure it in `~/.config/agentfiles/config.json`; without `dispatch` it exits 2:
+`agentfiles dispatch` (the dispatcher) runs one pass over your owned repos and starts the next session for each transition it handles ([development process](docs/documentation/development_process.md), Transitions): a merged plan, chunk or handover-only PR starts `execute-plan <plan path>`, an owner comment after a stop `execute-plan` on a chunk PR, else `watch-pr <n>`. Each event launches once, one session per plan per pass; the launched events are in `~/.local/state/agentfiles/dispatch.json`, and a launch that exits other than 0 is retried next pass. A repo's first pass records what it finds and launches nothing. `--dry-run` prints the launches and records nothing; on a first pass, the launches a later pass would make. Needs `gh`, logged in. Configure it in `~/.config/agentfiles/config.json`; without `dispatch` it exits 2:
 
 ```json
 {
@@ -66,7 +66,7 @@ In a repo whose remotes all belong to an owner listed in `~/.config/agentfiles/c
 }
 ```
 
-`launch` is an argv, run without a shell in the repo; `{repo}`, `{skill}` and `{args}` are replaced. It must return once the session has started. Schedule it yourself, for example with a systemd user timer:
+`launch` is an argv, run without a shell in the repo; `{repo}`, `{skill}` and `{args}` are replaced. The pass waits for it to exit, not for what it leaves running; its stdout is dropped. Hand the session to a process outside the pass (an editor, tmux, `systemd-run --user`): under the timer below, a child left in the service is killed when the service exits. Schedule it yourself, for example with a systemd user timer:
 
 ```ini
 # ~/.config/systemd/user/agentfiles-dispatch.service

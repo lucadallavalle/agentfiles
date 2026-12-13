@@ -1,11 +1,14 @@
+import { spawnSync } from "node:child_process";
 import {
   closeSync,
   mkdirSync,
+  mkdtempSync,
   openSync,
   readFileSync,
   rmSync,
   writeSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { exec } from "./exec.js";
@@ -162,21 +165,6 @@ function pass(
     const recorded = state.repos[repo];
     const fresh = events.filter((e) => !recorded?.includes(e.id));
 
-    if (!recorded) {
-      const n = fresh.length;
-      const what = `${String(n)} event${n === 1 ? "" : "s"}`;
-      lines.push(
-        dryRun
-          ? `dispatch ${shown} first pass: would record ${what}, launch nothing`
-          : `dispatch ${shown} first pass: ${what} recorded, nothing launched`,
-      );
-      if (!dryRun) {
-        state.repos[repo] = fresh.map((e) => e.id);
-        writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`);
-      }
-      continue;
-    }
-
     // One session per skill and args: events of one plan start one `execute-plan`.
     const sessions = new Map<
       string,
@@ -193,6 +181,29 @@ function pass(
       session.ids.push(event.id);
       sessions.set(key, session);
     }
+    if (!recorded) {
+      const n = fresh.length;
+      const what = `${String(n)} event${n === 1 ? "" : "s"}`;
+      if (dryRun) {
+        lines.push(
+          `dispatch ${shown} first pass: would record ${what}, launch nothing`,
+        );
+        // What a later pass would launch, so the owner can check it first.
+        for (const [key, session] of sessions)
+          lines.push(
+            `dispatch ${shown} first pass, not launched: ${key} (${session.ids.join(", ")})`,
+          );
+        for (const id of done)
+          lines.push(`dispatch ${shown} first pass, no launch: ${id}`);
+      } else {
+        lines.push(
+          `dispatch ${shown} first pass: ${what} recorded, nothing launched`,
+        );
+        state.repos[repo] = fresh.map((e) => e.id);
+        writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`);
+      }
+      continue;
+    }
     for (const [key, session] of sessions) {
       if (dryRun) {
         lines.push(
@@ -207,7 +218,7 @@ function pass(
           .replaceAll("{args}", session.args),
       );
       const [command = "", ...args] = argv;
-      const result = exec(command, args, { env, cwd: dir });
+      const result = launch(command, args, env, dir);
       if (result.status === 0) {
         lines.push(
           `dispatch ${shown} launched ${key} (${session.ids.join(", ")})`,
@@ -227,6 +238,34 @@ function pass(
     }
   }
   return { lines, code };
+}
+
+/**
+ * Runs the launch command and returns when it exits: stdout is dropped and
+ * stderr goes to a temp file, so a session it leaves in the background
+ * holding them doesn't keep the pass waiting.
+ */
+function launch(
+  command: string,
+  args: readonly string[],
+  env: Env,
+  cwd: string,
+): { status: number | null; stderr: string } {
+  const dir = mkdtempSync(join(tmpdir(), "agentfiles-dispatch-"));
+  const file = join(dir, "stderr");
+  const fd = openSync(file, "w");
+  try {
+    const result = spawnSync(command, args, {
+      cwd,
+      env,
+      stdio: ["ignore", "ignore", fd],
+    });
+    if (result.error) return { status: null, stderr: result.error.message };
+    return { status: result.status, stderr: readFileSync(file, "utf8") };
+  } finally {
+    closeSync(fd);
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /** `gh`'s stdout in `cwd`; throws with its error otherwise. */

@@ -56,6 +56,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const dir = process.env.GH_STUB;
 fs.appendFileSync(path.join(dir, "launches"), JSON.stringify(process.argv.slice(2)) + "\\n");
+if (fs.existsSync(path.join(dir, "launch-background"))) {
+  // A session left running, holding the launcher's stdout and stderr.
+  const child = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], { stdio: "inherit", detached: true });
+  fs.writeFileSync(path.join(dir, "background-pid"), String(child.pid));
+  child.unref();
+  process.stdout.write("started\\n");
+}
 const exit = path.join(dir, "launch-exit");
 process.exit(fs.existsSync(exit) ? Number(fs.readFileSync(exit, "utf8")) : 0);
 `;
@@ -107,6 +114,7 @@ function machine() {
   const m = {
     home,
     env,
+    stub,
     statePath: join(home, ".local/state/agentfiles/dispatch.json"),
     lockPath: join(home, ".local/state/agentfiles/dispatch.lock"),
     config: (value: unknown) => {
@@ -311,6 +319,26 @@ describe("dispatch", () => {
     expect(m.launches()).toEqual([]);
   });
 
+  it("returns once the launcher exits, though a session it left holds its output", () => {
+    const { m } = afterFirstPass({ ...empty(), plans });
+    m.repo("r", {
+      ...empty(),
+      plans,
+      merged: [{ number: 5, headRefName: "docs/plan-006-x" }],
+    });
+    writeFileSync(join(m.stub, "launch-background"), "");
+    const start = Date.now();
+    try {
+      expect(m.run().code).toBe(0);
+      expect(Date.now() - start).toBeLessThan(10000);
+    } finally {
+      process.kill(
+        Number(readFileSync(join(m.stub, "background-pid"), "utf8")),
+      );
+    }
+    expect(m.launches()).toHaveLength(1);
+  }, 30000);
+
   it("reports a gh failure, records nothing for that repo and goes on with the next", () => {
     const { m } = afterFirstPass({ ...empty(), plans });
     const other = m.repo("s", empty());
@@ -353,9 +381,26 @@ describe("dispatch", () => {
       plans,
       merged: [{ number: 5, headRefName: "docs/plan-006-x" }],
     });
-    expect(m.run(["dispatch", "--dry-run"]).out).toContain(
-      "first pass: would record 1 event",
+    m.repo("r", {
+      ...empty(),
+      plans,
+      merged: [
+        { number: 5, headRefName: "docs/plan-006-x" },
+        { number: 6, headRefName: "feat/plan-006-c01-a" },
+        { number: 7, headRefName: "fix/plan-007-c02-a" },
+      ],
+    });
+    const dry = m.run(["dispatch", "--dry-run"]);
+    expect(dry.code).toBe(0);
+    expect(dry.out).toBe(
+      [
+        "dispatch ~/src/r first pass: would record 3 events, launch nothing",
+        "dispatch ~/src/r first pass, not launched: execute-plan docs/plans/006_x.md (plan-merged:5, chunk-merged:6)",
+        "dispatch ~/src/r first pass, no launch: chunk-merged:7",
+        "",
+      ].join("\n"),
     );
+    expect(m.launches()).toEqual([]);
     expect(existsSync(m.statePath)).toBe(false);
   });
 
