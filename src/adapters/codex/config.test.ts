@@ -73,7 +73,7 @@ command = "docs"
   });
 
   it("splices only bare top-level keys with non-table values", () => {
-    expect(() => toml.set("", ["a", "b"], 1)).toThrow("top-level");
+    expect(() => toml.set("", ["a", "b", "c"], 1)).toThrow("top-level");
     expect(() => toml.set("", ["a"], { b: 1 })).toThrow("tables");
   });
 });
@@ -132,6 +132,7 @@ describe("codex adapter", () => {
     expect(parse(h.text())).toEqual({
       model: "o3",
       developer_instructions: shipped,
+      features: { memories: false },
       projects: { "/work": { trust_level: "trusted" } },
     });
     const rules = readFileSync(
@@ -148,9 +149,23 @@ describe("codex adapter", () => {
     const before = h.text();
     // No git on PATH: no CLI commit, so plugin drift is one skip line.
     expect(h.doctor("--fix").out).toBe(
-      "plugins skipped: the CLI doesn't run from a git clone\n3 entries: 3 in sync\n",
+      "plugins skipped: the CLI doesn't run from a git clone\n4 entries: 4 in sync\n",
     );
     expect(h.text()).toBe(before);
+  });
+
+  it("tracks memories without changing other feature flags", () => {
+    const h = fakeHome();
+    h.write("[features]\nother = true\n");
+    expect(h.doctor("--fix").code).toBe(0);
+    expect(parse(h.text())).toMatchObject({
+      features: { memories: false, other: true },
+    });
+    h.write(h.text().replace("memories = false", "memories = true"));
+    expect(h.doctor("--fix").out).toContain("features.memories edited");
+    expect(parse(h.text())).toMatchObject({
+      features: { memories: true, other: true },
+    });
   });
 
   it("maps ask and deny to prompt and forbidden", () => {
@@ -191,7 +206,7 @@ prefix_rule(pattern = ["rm"], decision = "forbidden")
   it("can't update a reformatted value: reports it, writes nothing", () => {
     const h = fakeHome();
     h.doctor("--fix");
-    const reformatted = `developer_instructions = ${JSON.stringify(shipped)}\n`;
+    const reformatted = `developer_instructions = ${JSON.stringify(shipped)}\n[features]\nmemories = false\n`;
     h.write(reformatted);
     expect(h.doctor().code).toBe(0);
     writeFileSync(join(h.root, "config/instructions.md"), "- new\n");

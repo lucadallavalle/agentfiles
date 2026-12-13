@@ -44,7 +44,7 @@ export const codex: Adapter = {
         harness,
         path: settings,
         format: toml,
-        key: [key],
+        key: key.split("."),
         value,
       })),
       {
