@@ -11504,9 +11504,13 @@ function top(key) {
 	if (typeof name !== "string" || rest.length > 0 || !/^[A-Za-z0-9_-]+$/.test(name)) throw new Error(`only bare top-level keys are spliced, not ${key.join(".")}`);
 	return name;
 }
+function parts(key) {
+	if (key.length === 2 && key.every((part) => typeof part === "string" && /^[A-Za-z0-9_-]+$/.test(part))) return key;
+	return [top(key)];
+}
 /** `key = value` plus a newline; multi-line strings as a literal block. */
 function written(key, value) {
-	const name = top(key);
+	const name = parts(key).slice(-1)[0] ?? "";
 	if (typeof value === "string" && value.includes("\n") && !value.includes("'''")) return `${name} = '''\n${value}'''\n`;
 	if (value && typeof value === "object" && !Array.isArray(value)) throw new Error(`${name}: tables are not spliced`);
 	return `${stringify({ [name]: value }).trimEnd()}\n`;
@@ -11542,34 +11546,55 @@ const toml = {
 	parse: (text) => parse(text),
 	written,
 	set: (text, key, value, previous) => {
-		const name = top(key);
+		const names = parts(key);
+		const name = names.join(".");
 		const snippet = written(key, value);
 		let out;
 		if (previous === void 0) {
-			const at = insertAt(text);
+			let at = insertAt(text);
+			if (names.length === 2) {
+				const table = names[0] ?? "";
+				const header = new RegExp(`^[ \t]*\\[${table}\\][ \t]*(?:#.*)?$`, "m").exec(text);
+				if (header) at = header.index + header[0].length + (text[header.index + header[0].length] === "\n" ? 1 : 0);
+				else {
+					const before = text.slice(0, at);
+					text = `${before}${before && !before.endsWith("\n") ? "\n" : ""}[${table}]\n${text.slice(at)}`;
+					at = before.length + (before && !before.endsWith("\n") ? 1 : 0) + table.length + 3;
+				}
+			}
 			const before = text.slice(0, at);
 			out = `${before}${before && !before.endsWith("\n") ? "\n" : ""}${snippet}${text.slice(at)}`;
 		} else {
 			const at = exactlyOnce(text, previous, name);
 			out = text.slice(0, at) + snippet + text.slice(at + previous.length);
 		}
-		return verified(text, out, name, value);
+		return verified(text, out, names, value);
 	},
 	remove: (text, path, previous) => {
-		const name = top(path);
+		const names = parts(path);
+		const name = names.join(".");
 		if (previous === void 0) throw new Error(`${name}: can't remove safely, agentfiles has no record of its text`);
 		const at = exactlyOnce(text, previous, name);
-		return verified(text, text.slice(0, at) + text.slice(at + previous.length), name, void 0);
+		return verified(text, text.slice(0, at) + text.slice(at + previous.length), names, void 0);
 	},
 	insert: () => {
 		throw new Error("TOML lists are not spliced");
 	}
 };
 /** The splice must equal the original with only `name` changed. */
-function verified(before, after, name, value) {
+function verified(before, after, names, value) {
 	const expected = { ...parse(before) };
-	if (value === void 0) Reflect.deleteProperty(expected, name);
-	else expected[name] = value;
+	const name = names.join(".");
+	let target = expected;
+	for (const part of names.slice(0, -1)) {
+		const nested = target[part];
+		if (!nested || typeof nested !== "object" || Array.isArray(nested)) throw new Error(`${name}: not a table`);
+		target[part] = { ...nested };
+		target = target[part];
+	}
+	const leaf = names.at(-1) ?? "";
+	if (value === void 0) Reflect.deleteProperty(target, leaf);
+	else target[leaf] = value;
 	let actual;
 	try {
 		actual = parse(after);
@@ -11616,7 +11641,7 @@ const codex = {
 			harness: harness$1,
 			path: settings,
 			format: toml,
-			key: [key],
+			key: key.split("."),
 			value
 		})), {
 			kind: "file",
