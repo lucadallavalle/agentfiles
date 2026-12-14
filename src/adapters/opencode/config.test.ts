@@ -80,6 +80,7 @@ describe("opencode adapter", () => {
         "~/notes/AGENTS.md",
         "~/.config/agentfiles/instructions.md",
       ],
+      model: "openai/gpt-6.2-sol",
       permissions: [
         ...ours,
         { action: "shell", resource: "rm *", effect: "deny" },
