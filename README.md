@@ -66,7 +66,7 @@ In a repo whose remotes all belong to an owner listed in `~/.config/agentfiles/c
 }
 ```
 
-`launch` is an argv, run without a shell in the repo; `{repo}`, `{skill}` and `{args}` are replaced. The pass waits for it to exit, not for what it leaves running; its stdout is dropped. Hand the session to a process outside the pass (an editor, tmux, `systemd-run --user`): under the timer below, a child left in the service is killed when the service exits. Schedule it yourself, for example with a systemd user timer:
+`launch` is an argv, run without a shell in the repo; `{repo}`, `{skill}` and `{args}` are replaced. The dispatcher passes only the plan path to `execute-plan`, so eligible chunk PRs merge by default. The pass waits for `launch` to exit, not for what it leaves running; its stdout is dropped. Hand the session to a process outside the pass (an editor, tmux, `systemd-run --user`): under the timer below, a child left in the service is killed when the service exits. Schedule it yourself, for example with a systemd user timer:
 
 ```ini
 # ~/.config/systemd/user/agentfiles-dispatch.service
@@ -114,6 +114,8 @@ AGENTS.md          gate command, domain words
 | `write-prd`    | Feature: asks the owner, then writes a PRD from the common template with open questions, on a docs PR (manual)             |
 | `write-plan`   | Feature: writes a plan from the common template, with chunks and open questions, on a docs PR (model-invoked)              |
 | `pick-model`   | Any: recommends a model per bucket (coding, judgment, reasoning and writing, UI design) from impartial benchmarks (manual) |
+
+`/agentfiles:execute-plan docs/plans/001_example.md` merges eligible chunk PRs. Add `--no-merge` to open and watch them without merging. The legacy `merge` argument still selects the default.
 
 ## Development
 
