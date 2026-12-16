@@ -81,6 +81,7 @@ In the order listed; a step's number is its ID and never changes. Each step is o
   - Needs (2026-12-13): who watches a plan's PR between `write-plan` and `grill` (two watches on one PR, `write-plan`'s report waiting on its watch); one live orchestrator per plan when the dispatcher starts `execute-plan` again after a chunk merges.
   - Depends: step 10 (the label and the handover say where a session stopped).
 - [ ] **8. Merge rule in the skills:** `execute-plan` and `write-plan` merge a PR that isn't `needs-human` and leave the others to the owner.
+  - `execute-plan` merges eligible chunk PRs by default, including when dispatched. Use `--no-merge` to open and watch.
   - Needs: who merges while spiral-review classifies nothing: today each PR is the owner's to merge or to delegate.
   - Decided 2026-12-11: step 8 waits for spiral-review, which moves its merge policy from Later into its current roadmap.
   - Depends, from spiral-review: built: `pr` (classification, `needs-human` label, `spiral-review/classification` and `spiral-review/verdict` statuses). Not built: its merge policy (post-MVP, own PRD, opt-in per repo, a `spiral-review/merge-policy` status for GitHub auto-merge), allowing a plan's PR without the owner, which PRD-001 excludes today; docs review (PRD-002), so a plan's PR is reviewed; the GitHub Action, so every PR is classified, not only those opened through `pr`.
